@@ -24,9 +24,7 @@ This guide outlines the end-to-end workflow for registering a new product image 
 
 Once PR #1 is merged and processed by Pyxis, retrieve the newly assigned production ID for the image:
 
-1. Authenticate with Kerberos: Open your terminal and initialize your Kerberos ticket using your username:
-
-kinit . You should be connected to VPN (Refer [doc](https://gitlab.cee.redhat.com/releng/comet2cicada-documentation/-/blob/main/09-pyxie-cli-guide-for-product-owners.md) for pyxis installations)
+1. Authenticate with Kerberos: Open your terminal and initialize your Kerberos using `kinit`. You should be connected to VPN (Refer [doc](https://gitlab.cee.redhat.com/releng/comet2cicada-documentation/-/blob/main/09-pyxie-cli-guide-for-product-owners.md) for pyxis installations)  
 2. Query Team Repositories: Run the following pyxie CLI command to inspect your team's repositories in production and locate the newly generated image ID:
 `pyxie --env prod --output-format yaml get-team-repos --id <team-id>`
 3. Copy the Image ID: Locate the entry corresponding to the image you created in Phase 1 and copy its newly generated ID.
