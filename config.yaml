@@ -26,7 +26,7 @@ sources:
   - path: sources/gitops-operator
     url: https://github.com/redhat-developer/gitops-operator.git
     ref: release-1.23
-    commit: 6d1af9bff06a044adedc98e497ce17c668cbad3e
+    commit: 03d1565e493308dd710af695ca0ab68d0fb89222
     auto-update: true
   - path: sources/argo-cd
     url: https://github.com/argoproj/argo-cd.git
