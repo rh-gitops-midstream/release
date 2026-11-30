@@ -1,6 +1,6 @@
 # Adding a New Image in Pyxis
 
-This guide outlines the end-to-end workflow for registering a new product image in the [Pyxis repository]([https://gitlab.cee.redhat.com/releng/pyxis-repo-configs](https://gitlab.cee.redhat.com/releng/pyxis-repo-configs)), retrieving its generated production ID, and linking it to the product listing configuration.
+This guide outlines the end-to-end workflow for registering a new product image in the [Pyxis repository](https://gitlab.cee.redhat.com/releng/pyxis-repo-configs), retrieving its generated production ID, and linking it to the product listing configuration.
 
 ## End-to-End Workflow Summary
 
