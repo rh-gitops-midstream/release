@@ -20,13 +20,16 @@ CRDs installed:
   - rollouts.argoproj.io
   - argocdcommitstatuses.promoter.argoproj.io
   - changetransferpolicies.promoter.argoproj.io
+  - changetransferpolicyhistories.promoter.argoproj.io
   - clusterscmproviders.promoter.argoproj.io
   - commitstatuses.promoter.argoproj.io
   - controllerconfigurations.promoter.argoproj.io
+  - dependentssuccessfulcommitstatuses.promoter.argoproj.io
   - gitcommitstatuses.promoter.argoproj.io
   - gitrepositories.promoter.argoproj.io
   - promotionstrategies.promoter.argoproj.io
   - pullrequests.promoter.argoproj.io
+  - restoreactivecommits.promoter.argoproj.io
   - revertcommits.promoter.argoproj.io
   - scheduledcommitstatuses.promoter.argoproj.io
   - scmproviders.promoter.argoproj.io
