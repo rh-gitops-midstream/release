@@ -5,7 +5,7 @@ release:
   olm:
     # TODO: Compute olm data automatically
     name: "openshift-gitops-operator.v1.22.6"
-    channel: "gitops-1.22"
+    channel: "latest,gitops-1.22"
     replaces: "openshift-gitops-operator.v1.22.5"
     skip-range: ">=1.22.0 <1.22.6"
     supportedOCP: [v4.14, v4.15, v4.16, v4.17, v4.18, v4.19, v4.20, v4.21, v4.22, v5.0]
