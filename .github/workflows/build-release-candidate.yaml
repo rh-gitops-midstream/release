@@ -710,12 +710,22 @@ jobs:
           kubectl config set-context konflux --cluster=konflux --user=konflux --namespace=rh-openshift-gitops-tenant
           kubectl config use-context konflux
 
-          SNAPSHOT_NAME=$(kubectl get snapshots.appstudio.redhat.com \
-            -l "pac.test.appstudio.openshift.io/sha=$SHA,pac.test.appstudio.openshift.io/state=completed,pac.test.appstudio.openshift.io/event-type=push" \
-            -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+          SNAPSHOT_NAME=""
+          RETRIES=10
+          SLEEP=30
+          for (( i=1; i<=RETRIES; i++ )); do
+            SNAPSHOT_NAME=$(kubectl get snapshots.appstudio.redhat.com \
+              -l "pac.test.appstudio.openshift.io/sha=$SHA,pac.test.appstudio.openshift.io/state=completed,pac.test.appstudio.openshift.io/event-type=push" \
+              -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+            if [[ -n "$SNAPSHOT_NAME" ]]; then
+              break
+            fi
+            echo "Snapshot not yet available (attempt $i/$RETRIES). Retrying in ${SLEEP}s..."
+            sleep "$SLEEP"
+          done
 
           if [[ -z "$SNAPSHOT_NAME" ]]; then
-            echo "No Konflux snapshot found for sha=$SHA"
+            echo "No Konflux snapshot found for sha=$SHA after $RETRIES attempts"
             exit 1
           fi
 
