@@ -24,7 +24,7 @@ WORKDIR /app/dex
 ARG CI_DEX_VERSION
 ARG CI_DEX_COMMIT
 ENV GOFLAGS=""
-RUN GOEXPERIMENT=strictfipsruntime CGO_ENABLED=1 GOOS=linux go build -mod=mod -o /tmp/dex -ldflags "-w -X main.version=$CI_DEX_VERSION -X main.commit=$CI_DEX_COMMIT" -tags strictfipsruntime ./cmd/dex
+RUN GOEXPERIMENT=strictfipsruntime CGO_ENABLED=0 GOOS=linux go build -mod=mod -o /tmp/dex -ldflags "-w -X main.version=$CI_DEX_VERSION -X main.commit=$CI_DEX_COMMIT" -tags strictfipsruntime,no_openssl ./cmd/dex
 
 ####################################################################################################
 # Intermediate image to install packages into ubi9-micro rootfs
@@ -52,9 +52,7 @@ RUN microdnf install \
     -y \
     ca-certificates \
     crypto-policies \
-    openssl \
-    openssl-libs \
-    openssl-fips-provider && \
+    openssl &&\
     rm -rf /mnt/rootfs/var/cache/* /mnt/rootfs/var/log/* /mnt/rootfs/tmp/*
 
 # --- start build stage #3
