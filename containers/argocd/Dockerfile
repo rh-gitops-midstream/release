@@ -36,7 +36,7 @@ COPY sources/argo-cd-ui-ref /usr/src/app/sources/argo-cd-ui-ref
 
 # packageManager pins pnpm@10.28.1; use the bootstrapped pnpm offline.
 RUN pnpm config set manage-package-manager-versions false
-RUN pnpm install --frozen-lockfile --offline --ignore-scripts
+RUN pnpm install --frozen-lockfile --ignore-scripts
 
 COPY ["sources/argo-cd/ui/", "."]
 # Restore the overlay package.json + pnpm-lock.yaml  after the submodule copy above
@@ -62,7 +62,7 @@ ENV GOFLAGS="-mod=mod"
 
 # build with strictfips
 ENV GOEXPERIMENT=strictfipsruntime
-ENV CGO_ENABLED=1
+ENV CGO_ENABLED=0
 ENV CGO_FLAG=1
 
 ARG CI_VERSION
@@ -77,7 +77,7 @@ export VERSION=$(cat VERSION) &&\
 export BUILD_DATE=$(date -u +'%Y-%m-%dT%H:%M:%SZ') &&\
 export KUBECTL_VER=$(go list -m k8s.io/client-go | head -n 1 | rev | cut -d' ' -f1 | rev) &&\
 export GOEXPERIMENT=strictfipsruntime &&\
-export CGO_ENABLED=1 &&\
+export CGO_ENABLED=0 &&\
 export GODEBUG="tarinsecurepath=0,zipinsecurepath=0" &&\
 export LDFLAGS="-X ${PACKAGE}.version=${VERSION} \
   -X ${PACKAGE}.buildDate=${BUILD_DATE} \
@@ -85,7 +85,7 @@ export LDFLAGS="-X ${PACKAGE}.version=${VERSION} \
   -X ${PACKAGE}.gitTreeState=clean \
   -X ${PACKAGE}.kubectlVersion=${KUBECTL_VER}\
   -X \"${PACKAGE}.extraBuildInfo=${EXTRA_BUILD_INFO}\"" &&\
-go build -gcflags="all=-N -l" -v -ldflags "${LDFLAGS}" -tags strictfipsruntime -o ./dist/argocd ./cmd
+go build -gcflags="all=-N -l" -v -ldflags "${LDFLAGS}" -tags strictfipsruntime,no_openssl -o ./dist/argocd ./cmd
 
 ARG BUILD_ALL_CLIS=false
 RUN if [ "$BUILD_ALL_CLIS" = "true" ] ; then \
@@ -98,9 +98,9 @@ COPY sources/kustomize /go/src/github.com/argoproj/kustomize
 WORKDIR /go/src/github.com/argoproj/kustomize/kustomize
 ARG CI_KUSTOMIZE_VERSION
 ENV GOSUMDB=off
-RUN GOEXPERIMENT=strictfipsruntime CGO_ENABLED=1 go build -mod=readonly -buildvcs=true -ldflags="-s -X sigs.k8s.io/kustomize/api/provenance.version=${CI_KUSTOMIZE_VERSION#kustomize/} \
+RUN GOEXPERIMENT=strictfipsruntime CGO_ENABLED=0 go build -mod=readonly -buildvcs=true -ldflags="-s -X sigs.k8s.io/kustomize/api/provenance.version=${CI_KUSTOMIZE_VERSION#kustomize/} \
 -X sigs.k8s.io/kustomize/api/provenance.buildDate=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" \
--tags strictfipsruntime -o kustomize .
+-tags strictfipsruntime,no_openssl -o kustomize .
 
 # build helm
 COPY sources/helm /go/src/github.com/argoproj/helm
@@ -108,10 +108,10 @@ WORKDIR /go/src/github.com/argoproj/helm
 ARG CI_HELM_VERSION
 ARG CI_HELM_COMMIT
 RUN set -x; \
-    GOEXPERIMENT=strictfipsruntime CGO_ENABLED=1 \
+    GOEXPERIMENT=strictfipsruntime CGO_ENABLED=0 \
     go build \
     -ldflags="-w -s -X helm.sh/helm/v4/internal/version.version=${CI_HELM_VERSION} -X helm.sh/helm/v4/internal/version.gitCommit=${CI_HELM_COMMIT}" \
-    -tags strictfipsruntime ./cmd/helm
+    -tags strictfipsruntime,no_openssl ./cmd/helm
 
 # build tini
 COPY sources/tini /go/src/github.com/argoproj/tini
@@ -130,10 +130,10 @@ RUN gcc -v connect.c -o connect-proxy
 COPY sources/git-lfs /go/src/github.com/argoproj/git-lfs
 WORKDIR /go/src/github.com/argoproj/git-lfs
 ARG CI_GIT_LFS_COMMIT
-RUN GOEXPERIMENT=strictfipsruntime CGO_ENABLED=1 \
+RUN GOEXPERIMENT=strictfipsruntime CGO_ENABLED=0 \
  go build -ldflags="-w -s -X 'github.com/git-lfs/git-lfs/v3/config.Vendor=Red Hat Inc' \
  -X github.com/git-lfs/git-lfs/v3/config.GitCommit=${CI_GIT_LFS_COMMIT}" \
- -gcflags="" -tags strictfipsruntime -trimpath  -o ./bin/git-lfs ./git-lfs.go
+ -gcflags="" -tags strictfipsruntime,no_openssl -trimpath  -o ./bin/git-lfs ./git-lfs.go
 
 ####################################################################################################
 # Intermediate image to install packages into ubi9-micro rootfs
@@ -160,15 +160,11 @@ RUN microdnf install \
     --setopt tsflags=nodocs \
     -y \
     ca-certificates \
-    crypto-policies \
-    openssl-libs \
-    openssl-fips-provider \
     git-core \
     openssh-clients \
-    gnupg2 \
+    gpg \
     tzdata \
     tar \
-    gzip \
     findutils && \
     rm -rf /mnt/rootfs/var/cache/* /mnt/rootfs/var/log/* /mnt/rootfs/tmp/*
 
