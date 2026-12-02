@@ -710,12 +710,24 @@ jobs:
           kubectl config set-context konflux --cluster=konflux --user=konflux --namespace=rh-openshift-gitops-tenant
           kubectl config use-context konflux
 
+          # Derive the bundle component name from the target branch (e.g. release-1.20 -> gitops-operator-bundle-1-20).
+          BRANCH="${{ steps.branch.outputs.target }}"
+          if [[ "$BRANCH" =~ ^release-([0-9]+)\.([0-9]+)$ ]]; then
+            BUNDLE_COMPONENT="gitops-operator-bundle-${BASH_REMATCH[1]}-${BASH_REMATCH[2]}"
+          else
+            BUNDLE_COMPONENT="gitops-operator-bundle"
+          fi
+          echo "Using bundle component label: $BUNDLE_COMPONENT"
+
           SNAPSHOT_NAME=""
           RETRIES=10
           SLEEP=30
           for (( i=1; i<=RETRIES; i++ )); do
+            # pac.test.appstudio.openshift.io/state is intentionally omitted: the state is
+            # sometimes not updated from "queued", causing the lookup to return no results.
+            # To re-enable, add: pac.test.appstudio.openshift.io/state=completed
             SNAPSHOT_NAME=$(kubectl get snapshots.appstudio.redhat.com \
-              -l "pac.test.appstudio.openshift.io/sha=$SHA,pac.test.appstudio.openshift.io/state=completed,pac.test.appstudio.openshift.io/event-type=push" \
+              -l "pac.test.appstudio.openshift.io/sha=$SHA,pac.test.appstudio.openshift.io/event-type=push,appstudio.openshift.io/component=$BUNDLE_COMPONENT" \
               -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
             if [[ -n "$SNAPSHOT_NAME" ]]; then
               break
