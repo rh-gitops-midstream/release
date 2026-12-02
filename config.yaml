@@ -100,8 +100,8 @@ sources:
     auto-update: false
   - path: sources/argocd-agent
     url: https://github.com/argoproj-labs/argocd-agent.git
-    ref: v0.7.7
-    commit: f944a05bc6ca5c1167227309ba48147393695718
+    ref: v0.7.8
+    commit: 7ee2e255d9504451130ba3c58218a7cd5d4c2e8c
     auto-update: true
   - path: sources/argocd-image-updater
     url: https://github.com/argoproj-labs/argocd-image-updater.git
