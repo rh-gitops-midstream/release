@@ -715,13 +715,13 @@ arches:
     name: cmake-filesystem
     evr: 3.31.8-3.el9
     sourcerpm: cmake-3.31.8-3.el9.src.rpm
-  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/ppc64le/appstream/os/Packages/e/emacs-filesystem-27.2-18.el9_9.1.noarch.rpm
+  - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/ppc64le/appstream/os/Packages/e/emacs-filesystem-27.2-18.el9_9.2.noarch.rpm
     repoid: ubi-9-for-ppc64le-appstream-rpms
-    size: 14567
-    checksum: sha256:84081b1b03f3adf70b3095c1ca14490d8069f71c4f7a92156adc82161fbc7e42
+    size: 14696
+    checksum: sha256:cfec67fc3309e68f37e518ee1cf1be1315b65ce417fc857fe1aa3c9c4a2c0b53
     name: emacs-filesystem
-    evr: 1:27.2-18.el9_9.1
-    sourcerpm: emacs-27.2-18.el9_9.1.src.rpm
+    evr: 1:27.2-18.el9_9.2
+    sourcerpm: emacs-27.2-18.el9_9.2.src.rpm
   - url: https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/ppc64le/appstream/os/Packages/g/git-2.52.1-1.el9_9.ppc64le.rpm
     repoid: ubi-9-for-ppc64le-appstream-rpms
     size: 46057
