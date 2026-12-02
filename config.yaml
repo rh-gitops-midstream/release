@@ -30,8 +30,8 @@ sources:
     auto-update: true
   - path: sources/argo-cd
     url: https://github.com/argoproj/argo-cd.git
-    ref: v3.6.3
-    commit: b4accc482028fd529b3e4508ef9f28977b552b50
+    ref: v3.6.4
+    commit: 79451a971995f2e3d61cb6dd222755f78c172afd
     auto-update: true
   - path: sources/argo-rollouts
     url: https://github.com/argoproj/argo-rollouts.git
@@ -51,7 +51,7 @@ sources:
   - path: sources/dex
     url: https://github.com/rh-gitops-midstream/dex.git
     ref: v2.46.1
-    commit: a71f1cb3b5c7d598794d5d9ac17ea73e87316b18
+    commit: d25a8cf8c08d970b241e2de37c37105bf6e6f86a
     auto-update: true
   - path: sources/git-lfs
     url: https://github.com/git-lfs/git-lfs.git
