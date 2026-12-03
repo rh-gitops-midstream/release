@@ -26,7 +26,7 @@ ARG CI_GITOPS_OPERATOR_COMMIT
 WORKDIR /workspace
 ARG VERBOSE=2
 ENV GOFLAGS="-mod=mod"
-ENV CGO_ENABLED=1
+ENV CGO_ENABLED=0
 ENV GOEXPERIMENT=strictfipsruntime
 ENV GOOS=linux
 RUN go mod download
@@ -34,8 +34,8 @@ RUN go build -tags strictfipsruntime \
     -ldflags="-X main.commit=${CI_GITOPS_OPERATOR_COMMIT}" \
     -o bin/gitops-ai-controller \
     ./cmd/gitops-ai-controller/
-    
-FROM registry.access.redhat.com/ubi9/ubi-minimal
+
+FROM registry.access.redhat.com/ubi9/ubi-micro
 
 ENV LANG=en_US.utf8
 
@@ -54,7 +54,6 @@ LABEL \
     summary="Openshift GitOps AI Controller Dockerfile Template" \
     description="Red Hat OpenShift GitOps Operator" \
     maintainer="William Tam <wtam@redhat.com>"  \
-    com.redhat.component="openshift-gitops-ai-controller-container" \
     io.openshift.tags="openshift,gitops-ai-controller" \
     io.k8s.display-name="Red Hat OpenShift GitOps AI Controller" \
     io.k8s.description="Red Hat OpenShift GitOps AI Controller" \
