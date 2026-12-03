@@ -48,20 +48,11 @@ COPY sources/tini /src/tini
 ENV CFLAGS="-DPR_SET_CHILD_SUBREAPER=36 -DPR_GET_CHILD_SUBREAPER=37"
 RUN cmake . && make tini
 
-####################################################################################################
-# Intermediate image to install packages into ubi9-micro rootfs
-####################################################################################################
-FROM registry.access.redhat.com/ubi9/ubi-minimal:latest AS package-builder
-
-# Create a directory to hold the ubi9-micro filesystem
+# Prepare the ubi9-micro root filesystem with the extra packages the runtime
+# image needs. This runs in the builder stage (which has dnf)
 RUN mkdir -p /mnt/rootfs
-
-# Copy the base filesystem from ubi9-micro into the builder
-# Note: Using COPY --from directly in the RUN or copying via an intermediate stage
 COPY --from=registry.access.redhat.com/ubi9/ubi-micro:latest / /mnt/rootfs
-
-# Install git-core and tzdata into the /mnt/rootfs directory
-RUN microdnf install \
+RUN dnf install \
     --installroot /mnt/rootfs \
     --releasever 9 \
     --config=/etc/dnf/dnf.conf \
@@ -80,14 +71,14 @@ RUN microdnf install \
     tar \
     shadow-utils \
     findutils && \
-    rm -rf /mnt/rootfs/var/cache/* /mnt/rootfs/var/log/* /mnt/rootfs/tmp/* \
+    rm -rf /mnt/rootfs/var/cache/* /mnt/rootfs/var/log/* /mnt/rootfs/tmp/*
 
 # Final image
 FROM registry.access.redhat.com/ubi9/ubi-micro
 
 USER root
 # Copy the modified root filesystem over the clean ubi9-micro base
-COPY --from=package-builder /mnt/rootfs /
+COPY --from=tini-build /mnt/rootfs /
 
 RUN useradd -l -r -u 1000 -d /app argocd && \
     mkdir -p /app/config && \

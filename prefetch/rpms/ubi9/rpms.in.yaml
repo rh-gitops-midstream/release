@@ -37,10 +37,15 @@ packages:
   - openssh-clients
   - file
   - jq
-# openssl-libs is already in ubi-minimal, so the lock generator would omit it.
-# Hermetic installs of openssl need the matching openssl-libs NEVRA in the
-# prefetched repo (see microdnf: nothing provides openssl-libs = 1:...).
-upgradePackages:
+  # Packages that ship in ubi9-minimal but NOT in ubi9-micro. The lockfile
+  # context image (Dockerfile in this dir) is ubi9-micro, so these must be
+  # listed explicitly or the hermetic install in Konflux fails with
+  # "No match for argument: <pkg>".
+  - crypto-policies
+  - findutils
+  # openssl-libs is a dependency of openssl; listed explicitly because the
+  # hermetic install needs its exact NEVRA in the prefetched repo and the
+  # ubi9-micro context does not ship it.
   - openssl-libs
 arches:
   - x86_64

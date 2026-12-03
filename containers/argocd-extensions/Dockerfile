@@ -17,14 +17,12 @@
 ####################################################################################################
 # Rollouts Extensions UI stage
 ####################################################################################################
-FROM registry.access.redhat.com/ubi9/ubi-minimal as rollout-extensions
+FROM registry.redhat.io/rhel9/go-toolset:1.27 as rollout-extensions
 
 USER root
 
 COPY sources/rollout-extension /app/rollout-extension
 COPY sources/argocd-extension-installer/install.sh /app/install.sh
-
-RUN microdnf install -y tar && microdnf clean all
 
 WORKDIR /app/rollout-extension/ui
 RUN mkdir -p dist && mkdir -p resources
@@ -33,20 +31,11 @@ COPY containers/argocd-extensions/extensions-Rollout.js resources/extension-Roll
 
 RUN tar cvf dist/extension.tar resources
 
-####################################################################################################
-# Intermediate image to install packages into ubi9-micro rootfs
-####################################################################################################
-FROM registry.access.redhat.com/ubi9/ubi-minimal:latest AS package-builder
-
-# Create a directory to hold the ubi9-micro filesystem
+# Prepare the ubi9-micro root filesystem with the extra packages the runtime
+# image needs. This runs in the builder stage (which has dnf).
 RUN mkdir -p /mnt/rootfs
-
-# Copy the base filesystem from ubi9-micro into the builder
-# Note: Using COPY --from directly in the RUN or copying via an intermediate stage
 COPY --from=registry.access.redhat.com/ubi9/ubi-micro:latest / /mnt/rootfs
-
-# Install git-core and tzdata into the /mnt/rootfs directory
-RUN microdnf install \
+RUN dnf install \
     --installroot /mnt/rootfs \
     --releasever 9 \
     --config=/etc/dnf/dnf.conf \
@@ -68,14 +57,14 @@ RUN microdnf install \
 ####################################################################################################
 # Final Image
 ####################################################################################################
-FROM registry.access.redhat.com/ubi9/ubi-minimal
+FROM registry.access.redhat.com/ubi9/ubi-micro
 
 ARG USER=ext-installer
 ARG CI_ROLLOUT_EXTENSION_VERSION
 ENV HOME=/home/$USER
 
 # Copy the modified root filesystem over the clean ubi9-micro base
-COPY --from=package-builder /mnt/rootfs /
+COPY --from=rollout-extensions /mnt/rootfs /
 
 WORKDIR $HOME
 
