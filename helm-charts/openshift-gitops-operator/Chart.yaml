@@ -40,3 +40,7 @@ maintainers:
 name: openshift-gitops-operator
 type: application
 version: 1.23.0
+dependencies:
+  - name: openshift-gitops-operator-crds
+    version: 1.23.0
+    repository: file://../openshift-gitops-operator-crds

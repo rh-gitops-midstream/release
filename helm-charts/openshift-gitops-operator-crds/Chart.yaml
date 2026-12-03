@@ -33,6 +33,6 @@ keywords:
 maintainers:
 - email: team-gitops@redhat.com
   name: OpenShift GitOps Team
-name: openshift-gitops-operator-crd
+name: openshift-gitops-operator-crds
 type: application
 version: 1.23.0
