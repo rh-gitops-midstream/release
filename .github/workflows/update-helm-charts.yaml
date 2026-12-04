@@ -172,11 +172,12 @@ jobs:
           done
 
       # ──────────────────────────────────────────────
-      # Regenerate helm-charts/openshift-gitops-operator (CRDs in its crds/).
+      # Regenerate helm-charts/openshift-gitops-operator (templates, values) and
+      # its file:// dependency helm-charts/openshift-gitops-operator-crds (CRDs).
       # All chart edits live in the script so they can be run locally too.
       # ──────────────────────────────────────────────
 
-      - name: Update helm chart from bundle image
+      - name: Update helm charts from bundle image
         env:
           BUNDLE_IMAGE: ${{ steps.bundle.outputs.bundle_image }}
         run: hack/update-helm-chart.sh "${BUNDLE_IMAGE}"
@@ -198,6 +199,7 @@ jobs:
           delete-branch: true
           add-paths: |
             helm-charts/openshift-gitops-operator/
+            helm-charts/openshift-gitops-operator-crds/
           # Records the exact bundle: the Chart.yaml annotations cannot, since
           # the bundle has no annotation of its own.
           commit-message: |
@@ -206,7 +208,7 @@ jobs:
             Bundle image: ${{ steps.bundle.outputs.bundle_image }}
           title: "chore(helm-charts): update chart from bundle ${{ steps.bundle.outputs.build }} [${{ steps.branch.outputs.target }}]"
           body: |
-            Regenerates the `openshift-gitops-operator` helm chart (CRDs included) from the bundle image with `hack/update-helm-chart.sh`.
+            Regenerates the `openshift-gitops-operator` helm chart and its `openshift-gitops-operator-crds` dependency (CRDs) from the bundle image with `hack/update-helm-chart.sh`.
 
             **Build:** `${{ steps.bundle.outputs.build }}`
             **Bundle image:** `${{ steps.bundle.outputs.bundle_image }}`

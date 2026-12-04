@@ -1,5 +1,8 @@
 #!/bin/bash
-# Regenerate helm-charts/openshift-gitops-operator from an operator bundle image.
+# Regenerate the operator helm charts from an operator bundle image:
+#   helm-charts/openshift-gitops-operator       templates + values
+#   helm-charts/openshift-gitops-operator-crds  CRDs (crds/); the operator
+#                                               chart depends on it via file://
 #
 # Usage: hack/update-helm-chart.sh <bundle-image>
 #        hack/update-helm-chart.sh --check-flags
@@ -7,9 +10,8 @@
 #   CI runs it at install time so a bad pin fails before the bundle wait.
 #   Reads config.yaml (release.version, release.olm.channel) from the repo root.
 #   PULL_SECRET overrides the registry auth file (default ~/.docker/config.json).
-#
-# Single chart: CRDs ship in the chart's crds/. The separate
-# openshift-gitops-operator-crds chart is not touched.
+#   OUTPUT_DIR, when set, receives both validated charts instead of the repo
+#   (repo left untouched) - for inspecting the generated output.
 #
 # Requires: kubectl-catalog, yq (v4), helm.
 set -euo pipefail
@@ -18,6 +20,9 @@ cd "$(dirname "$0")/.."
 
 CHART_DIR="helm-charts/openshift-gitops-operator"
 CHART_YAML="${CHART_DIR}/Chart.yaml"
+CRDS_CHART="openshift-gitops-operator-crds"
+CRDS_DIR="helm-charts/${CRDS_CHART}"
+CRDS_YAML="${CRDS_DIR}/Chart.yaml"
 
 # GNU and BSD sed disagree on `-i`; a backup suffix works on both.
 # Usage: sed_i <file> <sed-expression>
@@ -88,12 +93,19 @@ fi
 
 # sed only rewrites lines that already exist - a missing key would be a
 # silent no-op, so require each one up front.
-for KEY in '^version:' '^appVersion:' 'kubectl-catalog.io/channel:'; do
-  grep -q "${KEY}" "${CHART_YAML}" || {
-    echo "${CHART_YAML} has no line matching '${KEY}'; refusing to update it silently."
-    exit 1
-  }
+for Y in "${CHART_YAML}" "${CRDS_YAML}"; do
+  for KEY in '^version:' '^appVersion:' 'kubectl-catalog.io/channel:'; do
+    grep -q "${KEY}" "${Y}" || {
+      echo "${Y} has no line matching '${KEY}'; refusing to update it silently."
+      exit 1
+    }
+  done
 done
+DEP=$(yq -r ".dependencies[] | select(.name == \"${CRDS_CHART}\") | .name" "${CHART_YAML}")
+[[ "${DEP}" == "${CRDS_CHART}" ]] || {
+  echo "${CHART_YAML} has no '${CRDS_CHART}' dependency; refusing to update it silently."
+  exit 1
+}
 
 # ── Generate ─────────────────────────────────────────────────────────
 OUT=$(mktemp -d)
@@ -141,40 +153,67 @@ yq -i 'del(.spec.versions[] | select(.name == "v1alpha1"))' "${ARGOCD_CRD}"
 # GitopsService CRD is dropped from crds/; drop it from NOTES too.
 sed_i "${OUT}/templates/NOTES.txt" '/- gitopsservices\.pipelines\.openshift\.io/d'
 
-# ── Stage the chart ──────────────────────────────────────────────────
-# Build and validate the whole new chart in the temp dir; the committed chart
-# is only touched after everything passed, so a failure leaves it intact.
+# ── Stage the charts ─────────────────────────────────────────────────
+# Build and validate both new charts in the temp dir; the committed charts
+# are only touched after everything passed, so a failure leaves them intact.
+# Staged as siblings so the operator chart's file://../ dependency resolves.
 # templates/ is generated wholesale (_helpers.tpl and NOTES.txt included).
 # values.yaml carries the bundle's image digests (image.manager,
 # operatorImageEnv.*). Skipping it ships new templates against stale images.
 STAGE="${OUT}/stage"
-mkdir -p "${STAGE}"
-cp "${CHART_YAML}" "${STAGE}/Chart.yaml"
-cp -r "${OUT}/crds" "${STAGE}/crds"
-cp -r "${OUT}/templates" "${STAGE}/templates"
-cp "${OUT}/values.yaml" "${STAGE}/values.yaml"
-for F in "${CHART_DIR}"/.helmignore "${CHART_DIR}"/README.md; do
-  [[ -e "${F}" ]] && cp "${F}" "${STAGE}/"
+S_OP="${STAGE}/openshift-gitops-operator"
+S_CRDS="${STAGE}/${CRDS_CHART}"
+mkdir -p "${S_OP}" "${S_CRDS}"
+
+cp -r "${OUT}/templates" "${S_OP}/templates"
+cp "${OUT}/values.yaml" "${S_OP}/values.yaml"
+cp -r "${OUT}/crds" "${S_CRDS}/crds"
+for SRC_DST in "${CHART_DIR}:${S_OP}" "${CRDS_DIR}:${S_CRDS}"; do
+  SRC="${SRC_DST%%:*}" DST="${SRC_DST#*:}"
+  cp "${SRC}/Chart.yaml" "${DST}/Chart.yaml"
+  for F in .helmignore README.md; do
+    [[ -e "${SRC}/${F}" ]] && cp "${SRC}/${F}" "${DST}/"
+  done
 done
+# CRD-only chart: its values.yaml is static, not generated.
+cp "${CRDS_DIR}/values.yaml" "${S_CRDS}/values.yaml"
 
-sed_i "${STAGE}/Chart.yaml" "s/^version:.*/version: ${VERSION}/"
-sed_i "${STAGE}/Chart.yaml" "s/^appVersion:.*/appVersion: ${VERSION}/"
-sed_i "${STAGE}/Chart.yaml" "s|kubectl-catalog.io/channel:.*|kubectl-catalog.io/channel: ${CHANNEL}|"
-
-# Render description as a literal block (real newlines, no "\n" escapes). The
-# string value is unchanged, only its style, so reruns produce no diff.
-yq -i '.description style="literal"' "${STAGE}/Chart.yaml"
-echo "Chart.yaml: version ${VERSION}, channel ${CHANNEL}"
+for Y in "${S_OP}/Chart.yaml" "${S_CRDS}/Chart.yaml"; do
+  sed_i "${Y}" "s/^version:.*/version: ${VERSION}/"
+  sed_i "${Y}" "s/^appVersion:.*/appVersion: ${VERSION}/"
+  sed_i "${Y}" "s|kubectl-catalog.io/channel:.*|kubectl-catalog.io/channel: ${CHANNEL}|"
+  # Render description as a literal block (real newlines, no "\n" escapes).
+  # The string value is unchanged, only its style, so reruns produce no diff.
+  yq -i '.description style="literal"' "${Y}"
+done
+# Operator pins the CRD chart at the same version.
+yq -i "(.dependencies[] | select(.name == \"${CRDS_CHART}\")).version = \"${VERSION}\"" "${S_OP}/Chart.yaml"
+# No catalog in --bundle mode, so no catalog-ref to carry.
+yq -i 'del(.annotations."kubectl-catalog.io/catalog-ref")' "${S_CRDS}/Chart.yaml"
+echo "Chart.yaml (both): version ${VERSION}, channel ${CHANNEL}"
 
 # ── Validate (staged copy) ───────────────────────────────────────────
-helm lint "${STAGE}"
-# --include-crds: render crds/ too, so a broken CRD fails here.
-helm template release-test "${STAGE}" --include-crds > /dev/null
+helm lint "${S_CRDS}"
+# Resolves file://../ into charts/ + Chart.lock; both stay in the temp dir.
+helm dependency build --skip-refresh "${S_OP}"
+helm lint "${S_OP}"
+# --include-crds: render the subchart's crds/ too, so a broken CRD fails here.
+helm template release-test "${S_OP}" --include-crds > /dev/null
+rm -rf "${S_OP}/charts" "${S_OP}/Chart.lock"
 
 # ── Install ──────────────────────────────────────────────────────────
-rm -rf "${CHART_DIR}/crds" "${CHART_DIR}/templates"
-cp -r "${STAGE}/crds" "${CHART_DIR}/crds"
-cp -r "${STAGE}/templates" "${CHART_DIR}/templates"
-cp "${STAGE}/values.yaml" "${CHART_DIR}/values.yaml"
-cp "${STAGE}/Chart.yaml" "${CHART_YAML}"
-echo "Chart updated: ${CHART_DIR}"
+if [[ -n "${OUTPUT_DIR:-}" ]]; then
+  mkdir -p "${OUTPUT_DIR}"
+  cp -r "${S_OP}" "${S_CRDS}" "${OUTPUT_DIR}/"
+  echo "Charts written to ${OUTPUT_DIR} (repo untouched)"
+  exit 0
+fi
+
+# CRDs live only in the CRD chart; drop any stray crds/ in the operator chart.
+rm -rf "${CHART_DIR}/crds" "${CHART_DIR}/templates" "${CRDS_DIR}/crds"
+cp -r "${S_OP}/templates" "${CHART_DIR}/templates"
+cp "${S_OP}/values.yaml" "${CHART_DIR}/values.yaml"
+cp "${S_OP}/Chart.yaml" "${CHART_YAML}"
+cp -r "${S_CRDS}/crds" "${CRDS_DIR}/crds"
+cp "${S_CRDS}/Chart.yaml" "${CRDS_YAML}"
+echo "Charts updated: ${CHART_DIR}, ${CRDS_DIR}"
