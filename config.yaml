@@ -26,17 +26,17 @@ sources:
   - path: sources/gitops-operator
     url: https://github.com/redhat-developer/gitops-operator.git
     ref: master
-    commit: 6d1af9bff06a044adedc98e497ce17c668cbad3e
+    commit: 8bb6395778e448257bfc7eb051d7a8ee4e2cdb18
     auto-update: true
   - path: sources/argo-cd
     url: https://github.com/argoproj/argo-cd.git
-    ref: v3.6.1
-    commit: 94037c4d4e1af4bd0651d37a179fbd9e347e668c
+    ref: master
+    commit: bc6311446e289f83d84c0c49280754f1fafa3764
     auto-update: true
   - path: sources/argo-rollouts
     url: https://github.com/argoproj/argo-rollouts.git
-    ref: v1.10.2
-    commit: be8a6221c6c9751cd14497f31a2cb3c33690375a
+    ref: master
+    commit: fe3a84d3e81a36598df9aecad85f73c3ded69d25
     auto-update: true
   - path: sources/kustomize
     url: https://github.com/kubernetes-sigs/kustomize.git
@@ -105,18 +105,18 @@ sources:
     auto-update: true
   - path: sources/argocd-agent
     url: https://github.com/argoproj-labs/argocd-agent.git
-    ref: v0.11.0
-    commit: 81e522aa78ab814672d959e9a362f5fbd4912c03
+    ref: main
+    commit: b17d665ef10bb89e8fdbe97da765b24b1b868156
     auto-update: true
   - path: sources/argocd-image-updater
     url: https://github.com/argoproj-labs/argocd-image-updater.git
-    ref: v1.5.0
-    commit: 7b9b04cdb79ef4ad8d76aa5ae49afdb1bacd7de6
+    ref: main
+    commit: 249297bb8f2595b2e8030a67e21df131ac571aae
     auto-update: true
   - path: sources/gitops-promoter
     url: https://github.com/argoproj-labs/gitops-promoter.git
-    ref: v0.49.0
-    commit: 00e606f4539f73ba9ed9ed8c694a1d964e1fb718
+    ref: v0.51.0
+    commit: ad36a9c3fce12850ad2f6e0be260a1725dc1eb83
     auto-update: true
 # External images pulled directly from Red Hat registry and are
 # required by the operator at runtime.
