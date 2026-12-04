@@ -981,9 +981,9 @@ spec:
                       - name: ARGOCD_REDIS_HA_IMAGE
                         value: registry.redhat.io/rhel9/redis-7@sha256:ea77f6bf47f709574015cf2c5cc6dacd37cd61a1b8e05d7fd775513dff9acea7
                       - name: RELATED_IMAGE_ARGOCD_REDIS_HA_PROXY_IMAGE
-                        value: registry.redhat.io/openshift4/ose-haproxy-router-rhel9@sha256:7c6fdf8ebe292dea8a5e92742d071b9392b94741e6d6482738c2dc459cb9921c
+                        value: registry.redhat.io/openshift5/ose-haproxy-router-rhel9@sha256:fec0551132651e38098c15911af56a763098857668dd9bf24e7171066b0aac28
                       - name: ARGOCD_REDIS_HA_PROXY_IMAGE
-                        value: registry.redhat.io/openshift4/ose-haproxy-router-rhel9@sha256:7c6fdf8ebe292dea8a5e92742d071b9392b94741e6d6482738c2dc459cb9921c
+                        value: registry.redhat.io/openshift5/ose-haproxy-router-rhel9@sha256:fec0551132651e38098c15911af56a763098857668dd9bf24e7171066b0aac28
                       - name: RELATED_IMAGE_GITOPS_CONSOLE_PLUGIN_IMAGE
                         value: registry.redhat.io/openshift-gitops-1/console-plugin-rhel9@sha256:56f9990ae9bf875044ffc36c2a1ba926bfc76db6821a1108a6e8da06a0f226f5
                       - name: GITOPS_CONSOLE_PLUGIN_IMAGE
@@ -1150,7 +1150,7 @@ spec:
     - name: argocd_redis_image
       image: registry.redhat.io/rhel9/redis-7@sha256:ea77f6bf47f709574015cf2c5cc6dacd37cd61a1b8e05d7fd775513dff9acea7
     - name: argocd_redis_ha_proxy_image
-      image: registry.redhat.io/openshift4/ose-haproxy-router-rhel9@sha256:7c6fdf8ebe292dea8a5e92742d071b9392b94741e6d6482738c2dc459cb9921c
+      image: registry.redhat.io/openshift5/ose-haproxy-router-rhel9@sha256:fec0551132651e38098c15911af56a763098857668dd9bf24e7171066b0aac28
     - name: gitops_console_plugin_image
       image: registry.redhat.io/openshift-gitops-1/console-plugin-rhel9@sha256:56f9990ae9bf875044ffc36c2a1ba926bfc76db6821a1108a6e8da06a0f226f5
     - name: gitops_console_plugin_image_pf5
