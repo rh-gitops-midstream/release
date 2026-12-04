@@ -76,17 +76,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y skopeo podman
 
-      - name: Log in to quay.io
-        env:
-          QUAY_USERNAME: ${{ secrets.KONFLUX_QUAY_USERNAME }}
-          QUAY_TOKEN: ${{ secrets.KONFLUX_QUAY_TOKEN }}
-        run: |
-          # kubectl-catalog resolves registry auth via authn.DefaultKeychain,
-          # which reads ~/.docker/config.json - not podman's default authfile.
-          mkdir -p ~/.docker
-          printf '%s' "$QUAY_TOKEN" | podman login quay.io \
-            --username "$QUAY_USERNAME" --password-stdin \
-            --authfile ~/.docker/config.json
+      #- name: Log in to quay.io
+      #  env:
+      #    QUAY_USERNAME: ${{ secrets.KONFLUX_QUAY_USERNAME }}
+      #    QUAY_TOKEN: ${{ secrets.KONFLUX_QUAY_TOKEN }}
+      #  run: |
+      #    # kubectl-catalog resolves registry auth via authn.DefaultKeychain,
+      #    # which reads ~/.docker/config.json - not podman's default authfile.
+      #    mkdir -p ~/.docker
+      #   printf '%s' "$QUAY_TOKEN" | podman login quay.io \
+      #      --username "$QUAY_USERNAME" --password-stdin \
+      #      --authfile ~/.docker/config.json
 
       # ──────────────────────────────────────────────
       # Install kubectl-catalog
