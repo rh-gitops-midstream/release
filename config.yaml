@@ -94,7 +94,7 @@ sources:
   - path: sources/gitops-must-gather
     url: https://github.com/redhat-developer/gitops-must-gather.git
     ref: main
-    commit: 2ed9ed53494978fbee337d784ed586098bd906f4
+    commit: a46d83799431ff07fdfa70da0db7f72d3688718c
     auto-update: true
   - path: sources/rollout-extension
     url: https://github.com/argoproj-labs/rollout-extension.git
