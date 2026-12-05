@@ -162,7 +162,7 @@ spec:
     - name: TAG_PREFIX
       value: $(params.tag-prefix)
     - name: CHART_VERSION
-      value: 1.23.0+$(tasks.clone-repository.results.short-commit)
+      value: $(tasks.generate-metadata.results.semver)
     runAfter:
     - prefetch-dependencies
     taskRef:
