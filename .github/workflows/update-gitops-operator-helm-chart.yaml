@@ -1,4 +1,4 @@
-name: Update Helm Charts
+name: Update GitOps Operator Helm Chart
 
 # Dispatch only. Chaining off `workflow_run` from Build Release Candidate does
 # not work: that workflow is schedule-driven, so its runs always sit on the
