@@ -136,9 +136,11 @@ def main():
     snapshot_file_src = Path(args.snapshot_file.strip()) if args.snapshot_file.strip() else None
     snapshot = ""
     if snapshot_file_src and snapshot_file_src.exists():
-        dest = build_dir / "snapshot.yaml"
-        dest.write_bytes(snapshot_file_src.read_bytes())
-        print(f"Written: {dest}")
+        snap_bytes = snapshot_file_src.read_bytes()
+        for dest_name in ("bundle-snapshot.yaml", "cli-snapshot.yaml"):
+            dest = build_dir / dest_name
+            dest.write_bytes(snap_bytes)
+            print(f"Written: {dest}")
         snap_data = yaml.load(snapshot_file_src.read_text())
         snapshot = (snap_data.get("metadata") or {}).get("name", "")
 

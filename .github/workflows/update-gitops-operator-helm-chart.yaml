@@ -1,14 +1,16 @@
-name: Update Helm Charts
+name: Update GitOps Operator Helm Chart
 
-# Dispatch only. Chaining off `workflow_run` from Build Release Candidate does
-# not work: that workflow is schedule-driven, so its runs always sit on the
-# default branch and head_branch is "main" regardless of which release branch
-# it actually built. It dispatches us instead, passing the real target.
 on:
+  push:
+    branches:
+      - main
+      - 'release-*'
+    paths:
+      - 'releases/**/candidates/**/bundle-snapshot.yaml'
   workflow_dispatch:
     inputs:
       TARGET_BRANCH:
-        description: 'Branch to update helm charts for (main or release-1.23+)'
+        description: 'Branch to update helm chart for (e.g. main, release-1.24)'
         required: true
         type: string
 
@@ -17,17 +19,14 @@ permissions: {}
 # Serialise per target branch: two runs would otherwise push the same PR branch
 # and clobber each other's chart commit.
 concurrency:
-  group: update-helm-charts-${{ inputs.TARGET_BRANCH }}
+  group: update-gitops-operator-helm-chart-${{ inputs.TARGET_BRANCH || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
-  update-helm-charts:
-    name: Update Helm Charts from Bundle Image
+  update-gitops-operator-helm-chart:
+    name: Update GitOps Operator Helm Chart from Bundle Image
     runs-on: ubuntu-24.04
     timeout-minutes: 180
-
-    # Only main and release-* carry published charts.
-    if: inputs.TARGET_BRANCH == 'main' || startsWith(inputs.TARGET_BRANCH, 'release-')
 
     permissions:
       checks: read
@@ -41,21 +40,8 @@ jobs:
 
       - name: Determine target branch
         id: branch
-        env:
-          TARGET_BRANCH: ${{ inputs.TARGET_BRANCH }}
         run: |
-          set -euo pipefail
-
-          # Strict gate (job-level `if` can't regex): main or release-X.Y >= 1.23.
-          # Keep in sync with the dispatch gate in build-release-candidate.yaml.
-          if [[ "$TARGET_BRANCH" != "main" ]]; then
-            if [[ ! "$TARGET_BRANCH" =~ ^release-([0-9]+)\.([0-9]+)$ ]] || \
-               (( 10#${BASH_REMATCH[1]} < 1 || (10#${BASH_REMATCH[1]} == 1 && 10#${BASH_REMATCH[2]} < 23) )); then
-              echo "Refusing to update charts on branch '$TARGET_BRANCH' (expected main or release-1.23+)."
-              exit 1
-            fi
-          fi
-
+          TARGET_BRANCH="${{ inputs.TARGET_BRANCH || github.ref_name }}"
           echo "target=$TARGET_BRANCH" >> "$GITHUB_OUTPUT"
           echo "Using branch: $TARGET_BRANCH"
 
@@ -226,7 +212,7 @@ jobs:
   notify-failure:
     name: Notify Slack on Failure
     runs-on: ubuntu-24.04
-    needs: update-helm-charts
+    needs: update-gitops-operator-helm-chart
     # cancelled() too: concurrency drops superseded pending runs, and a silently
     # cancelled chart update looks identical to one that never fired.
     if: failure() || cancelled()
@@ -239,13 +225,13 @@ jobs:
           webhook-type: incoming-webhook
           payload: |
             {
-              "text": ":red_circle: *Helm chart update ${{ needs.update-helm-charts.result }}*",
+              "text": ":red_circle: *Helm chart update ${{ needs.update-gitops-operator-helm-chart.result }}*",
               "blocks": [
                 {
                   "type": "section",
                   "text": {
                     "type": "mrkdwn",
-                    "text": ":red_circle: *Helm chart update ${{ needs.update-helm-charts.result }}*\n*Branch:* `${{ inputs.TARGET_BRANCH }}`\n*Run:* <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View logs>"
+                    "text": ":red_circle: *Helm chart update ${{ needs.update-gitops-operator-helm-chart.result }}*\n*Branch:* `${{ inputs.TARGET_BRANCH || github.ref_name }}`\n*Run:* <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View logs>"
                   }
                 }
               ]
