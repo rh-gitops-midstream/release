@@ -115,7 +115,7 @@ operatorImageEnv:
   ARGOCD_REPOSERVER_IMAGE: "registry.redhat.io/openshift-gitops-1/argocd-rhel9@sha256:4c9e7e575ecd76d6b03cec18312dc341a7fc8fdf7d97ed11913cdfcf6f178123"
   ARGOCD_REDIS_IMAGE: "registry.redhat.io/rhel9/redis-7@sha256:ea77f6bf47f709574015cf2c5cc6dacd37cd61a1b8e05d7fd775513dff9acea7"
   ARGOCD_REDIS_HA_IMAGE: "registry.redhat.io/rhel9/redis-7@sha256:ea77f6bf47f709574015cf2c5cc6dacd37cd61a1b8e05d7fd775513dff9acea7"
-  ARGOCD_REDIS_HA_PROXY_IMAGE: "registry.redhat.io/openshift4/ose-haproxy-router-rhel9@sha256:7c6fdf8ebe292dea8a5e92742d071b9392b94741e6d6482738c2dc459cb9921c"
+  ARGOCD_REDIS_HA_PROXY_IMAGE: "registry.redhat.io/openshift5/ose-haproxy-router-rhel9@sha256:fec0551132651e38098c15911af56a763098857668dd9bf24e7171066b0aac28"
   GITOPS_CONSOLE_PLUGIN_IMAGE: "registry.redhat.io/openshift-gitops-1/console-plugin-rhel9@sha256:56f9990ae9bf875044ffc36c2a1ba926bfc76db6821a1108a6e8da06a0f226f5"
   GITOPS_CONSOLE_PLUGIN_IMAGE_PF5: "registry.redhat.io/openshift-gitops-1/console-plugin-4-18-rhel9@sha256:55c7794a9543e984abb2771f6906868a6484e75becdf7a523a8dbae73e379272"
   ARGOCD_ROLLOUTS_IMAGE: "registry.redhat.io/openshift-gitops-1/argocd-extensions-rhel9@sha256:31528acaf17ca2480db43483903df51119634dd2b9110a261dbf913721741231"

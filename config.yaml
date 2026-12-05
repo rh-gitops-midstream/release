@@ -124,7 +124,7 @@ sources:
 # based on the version specified.
 externalImages:
   - name: "haproxy"
-    image: registry.redhat.io/openshift4/ose-haproxy-router-rhel9
+    image: registry.redhat.io/openshift5/ose-haproxy-router-rhel9
     version: latest
   - name: "redis"
     image: registry.redhat.io/rhel9/redis-7
