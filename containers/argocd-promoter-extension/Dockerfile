@@ -17,13 +17,11 @@
 ####################################################################################################
 # Promoter Extension UI
 ####################################################################################################
-FROM registry.access.redhat.com/ubi9/ubi-minimal as promoter-extension
+FROM registry.redhat.io/rhel9/go-toolset:1.27 as promoter-extension
 
 USER root
 
 COPY sources/argocd-extension-installer/install.sh /app/install.sh
-
-RUN microdnf install -y tar && microdnf clean all
 
 WORKDIR /app/promoter-extension/ui
 RUN mkdir -p dist && mkdir -p resources
@@ -32,18 +30,42 @@ COPY containers/argocd-promoter-extension/extension-promoter.js resources/extens
 
 RUN tar cvf dist/extension.tar resources
 
+# Prepare the ubi9-micro root filesystem with the extra packages the runtime
+# image needs (install.sh uses them). This runs in the builder stage (which has
+# dnf)
+RUN mkdir -p /mnt/rootfs
+COPY --from=registry.access.redhat.com/ubi9/ubi-micro:latest / /mnt/rootfs
+RUN dnf install \
+    --installroot /mnt/rootfs \
+    --releasever 9 \
+    --config=/etc/dnf/dnf.conf \
+    --noplugins \
+    --setopt=reposdir=/etc/yum.repos.d \
+    --setopt=varsdir=/etc/dnf/vars \
+    --setopt=cachedir=/tmp/dnf-cache \
+    --setopt install_weak_deps=0 \
+    --setopt tsflags=nodocs \
+    -y \
+    jq \
+    file \
+    shadow-utils \
+    tar \
+    && \
+    rm -rf /mnt/rootfs/var/cache/* /mnt/rootfs/var/log/* /mnt/rootfs/tmp/*
+
 ####################################################################################################
 # Final Image
 ####################################################################################################
-FROM registry.access.redhat.com/ubi9/ubi-minimal
+FROM registry.access.redhat.com/ubi9/ubi-micro
 
 ARG USER=ext-installer
 ARG CI_GITOPS_PROMOTER_VERSION
 ENV HOME=/home/$USER
 
-RUN microdnf install -y file jq shadow-utils tar && microdnf clean all
-
 WORKDIR $HOME
+
+# Copy the modified root filesystem over the clean ubi9-micro base
+COPY --from=promoter-extension /mnt/rootfs /
 
 COPY --from=promoter-extension /app/promoter-extension/ui/dist/extension.tar promoter-extension.tar
 COPY --from=promoter-extension /app/install.sh install.sh
