@@ -6,11 +6,11 @@ COPY sources/gitops-backend /workspace
 WORKDIR /workspace
 
 ARG CI_GITOPS_BACKEND_COMMIT
-RUN GOEXPERIMENT=strictfipsruntime CGO_ENABLED=1 GOOS=linux go build -a -mod=readonly \
-  -ldflags "-X github.com/redhat-developer/gitops-backend/pkg/health.GitRevision=$CI_GITOPS_BACKEND_COMMIT" -tags strictfipsruntime ./cmd/backend-http
+RUN GOEXPERIMENT=strictfipsruntime CGO_ENABLED=0 GOOS=linux go build -a -mod=readonly \
+  -ldflags "-X github.com/redhat-developer/gitops-backend/pkg/health.GitRevision=$CI_GITOPS_BACKEND_COMMIT" -tags strictfipsruntime,no_openssl ./cmd/backend-http
 
 # Final Stage
-FROM registry.access.redhat.com/ubi9/ubi-minimal
+FROM registry.access.redhat.com/ubi9/ubi-micro
 WORKDIR /
 COPY --from=builder /workspace/backend-http .
 USER 10001
