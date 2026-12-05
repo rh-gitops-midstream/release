@@ -35,13 +35,11 @@ RUN tar cvf dist/extension.tar resources
 ####################################################################################################
 # Final Image
 ####################################################################################################
-FROM registry.access.redhat.com/ubi9/ubi-minimal
+FROM registry.access.redhat.com/ubi9/ubi-micro
 
 ARG USER=ext-installer
 ARG CI_GITOPS_PROMOTER_VERSION
 ENV HOME=/home/$USER
-
-RUN microdnf install -y file jq shadow-utils tar && microdnf clean all
 
 WORKDIR $HOME
 
