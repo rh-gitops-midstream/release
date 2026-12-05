@@ -23,6 +23,9 @@ spec:
     - name: additional-image-tags
       type: array
       description: Image tags to apply to the built image, based on version metadata
+    - name: semver
+      type: string
+      description: Semver version without the leading 'v' and without build ID (e.g. 1.22.1)
   steps:
     - name: use-trusted-artifact
       # pin the image to a digest, Konflux will automatically send you updates
@@ -38,6 +41,8 @@ spec:
       env:
         - name: LABELS_RESULT
           value: $(results.labels.path)
+        - name: SEMVER_RESULT
+          value: $(results.semver.path)
       args:
         - "--git-metadata-directories"
         - "$(params.GIT_METADATA_DIRECTORIES[*])"
@@ -61,6 +66,7 @@ spec:
 
         VERSION=$(cut -d'-' -f1 < BUILD)
         RELEASE=$(cut -d'-' -f2 < BUILD)
+        echo "${VERSION#v}" > "$SEMVER_RESULT"
         DOWNSTREAM_SOURCE_URL="$(git config --get remote.origin.url)"
         DOWNSTREAM_COMMIT_REF="$(git rev-parse HEAD)"
 
