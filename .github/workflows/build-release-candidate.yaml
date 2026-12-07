@@ -1010,14 +1010,35 @@ jobs:
         if: steps.metadata_merge.outcome == 'success'
         run: echo "CURRENT_STAGE=Helm Chart Update" >> "$GITHUB_ENV"
 
-      - name: "Helm Chart Update: Set up Go"
+      - name: "Helm Chart Update: Check branch eligibility"
         if: steps.metadata_merge.outcome == 'success'
+        id: helm_eligible
+        run: |
+          BRANCH="${{ steps.branch.outputs.target }}"
+          if [[ "$BRANCH" == "main" ]]; then
+            echo "eligible=true" >> "$GITHUB_OUTPUT"
+            echo "Branch $BRANCH is eligible for helm chart update."
+          elif [[ "$BRANCH" =~ ^release-([0-9]+)\.([0-9]+)$ ]]; then
+            if (( 10#${BASH_REMATCH[1]} > 1 || (10#${BASH_REMATCH[1]} == 1 && 10#${BASH_REMATCH[2]} >= 23) )); then
+              echo "eligible=true" >> "$GITHUB_OUTPUT"
+              echo "Branch $BRANCH is eligible for helm chart update."
+            else
+              echo "eligible=false" >> "$GITHUB_OUTPUT"
+              echo "Branch $BRANCH is not eligible for helm chart update (requires release-1.23+)."
+            fi
+          else
+            echo "eligible=false" >> "$GITHUB_OUTPUT"
+            echo "Branch $BRANCH is not eligible for helm chart update."
+          fi
+
+      - name: "Helm Chart Update: Set up Go"
+        if: steps.helm_eligible.outputs.eligible == 'true'
         uses: actions/setup-go@v5
         with:
           go-version: '1.24'
 
       - name: "Helm Chart Update: Install kubectl-catalog"
-        if: steps.metadata_merge.outcome == 'success'
+        if: steps.helm_eligible.outputs.eligible == 'true'
         env:
           KUBECTL_CATALOG_COMMIT: 61886c09461d099d0b8bab10ad4b6071f6ca8da1
         run: |
@@ -1028,7 +1049,7 @@ jobs:
           hack/update-helm-chart.sh --check-flags
 
       - name: "Helm Chart Update: Get bundle image ref"
-        if: steps.metadata_merge.outcome == 'success'
+        if: steps.helm_eligible.outputs.eligible == 'true'
         id: helm_bundle
         run: |
           set -euo pipefail
@@ -1052,17 +1073,17 @@ jobs:
           echo "Bundle image: $BUNDLE_IMAGE"
 
       - name: "Helm Chart Update: Run update script"
-        if: steps.metadata_merge.outcome == 'success'
+        if: steps.helm_eligible.outputs.eligible == 'true'
         env:
           BUNDLE_IMAGE: ${{ steps.helm_bundle.outputs.bundle_image }}
         run: hack/update-helm-chart.sh "${BUNDLE_IMAGE}"
 
       - name: "Helm Chart Update: Create Pull Request"
-        if: steps.metadata_merge.outcome == 'success'
+        if: steps.helm_eligible.outputs.eligible == 'true'
         id: helm_create_pr
         uses: peter-evans/create-pull-request@v6
         with:
-          token: ${{ secrets.GH_TOKEN }}
+          token: ${{ secrets.GITHUB_TOKEN }}
           base: ${{ steps.branch.outputs.target }}
           branch: build/helm-charts-${{ steps.helm_bundle.outputs.build }}-${{ steps.branch.outputs.target }}
           delete-branch: true
@@ -1087,7 +1108,7 @@ jobs:
       - name: "Helm Chart Update: Wait for Konflux PR checks"
         if: steps.helm_create_pr.outputs.pull-request-number != ''
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           PR_NUMBER="${{ steps.helm_create_pr.outputs.pull-request-number }}"
           REPO="${{ github.repository }}"
@@ -1238,7 +1259,7 @@ jobs:
       - name: "Wait: Poll post-merge Konflux helm chart build"
         if: steps.helm_merge.outcome == 'success'
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           KONFLUX_URL: ${{ secrets.KONFLUX_URL }}
           KONFLUX_TOKEN: ${{ secrets.KONFLUX_TOKEN }}
         run: |
@@ -1439,7 +1460,7 @@ jobs:
         id: helm_snapshot_pr
         uses: peter-evans/create-pull-request@v6
         with:
-          token: ${{ secrets.GH_TOKEN }}
+          token: ${{ secrets.GITHUB_TOKEN }}
           base: ${{ steps.branch.outputs.target }}
           branch: build/chart-snapshot-${{ steps.helm_snapshot_prep.outputs.build }}-${{ steps.helm_snapshot_prep.outputs.ts }}
           delete-branch: true
