@@ -3,17 +3,17 @@
 **Release version:** `1.23.0`  
 **Previous operator release:** `openshift-gitops-operator.v1.22.5`  
 **Previous build candidate:** `v1.23.0-1`  
-**Konflux snapshot:** `gitops-1-23-20261203-175354-000`  
+**Konflux snapshot:** `gitops-1-23-20261207-151037-000`  
 
 ## Changes from previous release (v1.22.5)
 
 | Component | Ref | Diff | Auto-update |
 |-----------|-----|------|-------------|
-| [gitops-operator](https://github.com/redhat-developer/gitops-operator.git) | release-1.23 (4ffca9e) | no change | ✓ |
+| [gitops-operator](https://github.com/redhat-developer/gitops-operator.git) | release-1.23 (ecee9d6) | no change | ✓ |
 | [argo-cd](https://github.com/argoproj/argo-cd.git) | v3.6.4 (79451a9) | no change | ✓ |
 | [argo-rollouts](https://github.com/argoproj/argo-rollouts.git) | v1.10.2 (be8a622) | no change | ✓ |
 | [kustomize](https://github.com/kubernetes-sigs/kustomize.git) | kustomize/v5.8.3 (6e4452f) | no change | ✓ |
-| [helm](https://github.com/helm/helm.git) | v4.3.2 (8346aaa) | no change | ✓ |
+| [helm](https://github.com/helm/helm.git) | v4.3.3 (cd79a89) | no change | ✓ |
 | [dex](https://github.com/rh-gitops-midstream/dex.git) | v2.46.1 (d25a8cf) | no change | ✓ |
 | [git-lfs](https://github.com/git-lfs/git-lfs.git) | v3.8.1 (a662a6d) | no change | ✓ |
 | [ssh-connect](https://github.com/gotoh/ssh-connect.git) | master (2ab2f9a) | no change | ✓ |
@@ -33,11 +33,11 @@
 
 | Component | Ref | Diff | Auto-update |
 |-----------|-----|------|-------------|
-| [gitops-operator](https://github.com/redhat-developer/gitops-operator.git) | release-1.23 (6d1af9b → 4ffca9e) | [changes](https://github.com/redhat-developer/gitops-operator/compare/6d1af9b...4ffca9e) | ✓ |
+| [gitops-operator](https://github.com/redhat-developer/gitops-operator.git) | release-1.23 (6d1af9b → ecee9d6) | [changes](https://github.com/redhat-developer/gitops-operator/compare/6d1af9b...ecee9d6) | ✓ |
 | [argo-cd](https://github.com/argoproj/argo-cd.git) | v3.6.3 (b4accc4) → v3.6.4 (79451a9) | [changes](https://github.com/argoproj/argo-cd/compare/b4accc4...79451a9) | ✓ |
 | [argo-rollouts](https://github.com/argoproj/argo-rollouts.git) | v1.10.2 (be8a622) | no change | ✓ |
 | [kustomize](https://github.com/kubernetes-sigs/kustomize.git) | kustomize/v5.8.3 (6e4452f) | no change | ✓ |
-| [helm](https://github.com/helm/helm.git) | v4.3.2 (8346aaa) | no change | ✓ |
+| [helm](https://github.com/helm/helm.git) | v4.3.2 (8346aaa) → v4.3.3 (cd79a89) | [changes](https://github.com/helm/helm/compare/8346aaa...cd79a89) | ✓ |
 | [dex](https://github.com/rh-gitops-midstream/dex.git) | v2.46.1 (a71f1cb → d25a8cf) | [changes](https://github.com/rh-gitops-midstream/dex/compare/a71f1cb...d25a8cf) | ✓ |
 | [git-lfs](https://github.com/git-lfs/git-lfs.git) | v3.8.1 (a662a6d) | no change | ✓ |
 | [ssh-connect](https://github.com/gotoh/ssh-connect.git) | master (2ab2f9a) | no change | ✓ |
