@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
 """Generate build metadata files for a release candidate build.
 
-Usage: python3 hack/generate-build-data.py --commit <sha>
+Usage:
+  python3 hack/generate-build-data.py --commit <sha> [--snapshot-file <path>]
+  python3 hack/generate-build-data.py --chart-snapshot-file <path>
+
 Reads BUILD from ./BUILD and config from ./config.yaml in the current directory.
 Writes releases/<version>/candidates/<build>/{COMMIT,BUILD,config.yaml,CHANGELOG.md}.
 Prunes old candidates to keep only the last 10.
 """
 
 import argparse
+import io
 import re
 import shutil
 import sys
 from pathlib import Path
 
-from ruamel.yaml import YAML
+from ruamel.yaml import YAML, CommentedMap
 
 yaml = YAML()
 yaml.preserve_quotes = True
@@ -36,6 +40,42 @@ def load_config_from_dir(candidate_dir):
 def sources_map(config):
     """Return {path: source_dict} from a config's sources list."""
     return {s["path"]: s for s in config.get("sources", [])} if config else {}
+
+
+_SNAPSHOT_RUNTIME_FIELDS = {
+    "resourceVersion", "uid", "ownerReferences", "managedFields",
+    "generation", "selfLink", "creationTimestamp",
+}
+
+
+def clean_snapshot(snap_data):
+    """Strip cluster-managed runtime fields so the snapshot can be re-applied cleanly."""
+    meta = snap_data.get("metadata") or {}
+    for field in _SNAPSHOT_RUNTIME_FIELDS:
+        meta.pop(field, None)
+    snap_data.pop("status", None)
+    return snap_data
+
+
+def write_release_yaml(dest, generate_name, release_plan, snapshot_name):
+    """Write a Release CR YAML file."""
+    release = CommentedMap()
+    release["apiVersion"] = "appstudio.redhat.com/v1alpha1"
+    release["kind"] = "Release"
+    meta = CommentedMap()
+    meta["generateName"] = generate_name
+    meta["namespace"] = "rh-openshift-gitops-tenant"
+    release["metadata"] = meta
+    spec = CommentedMap()
+    spec["gracePeriodDays"] = 30
+    spec["releasePlan"] = release_plan
+    spec["snapshot"] = snapshot_name
+    release["spec"] = spec
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    buf = io.StringIO()
+    yaml.dump(release, buf)
+    dest.write_text(buf.getvalue())
+    print(f"Written: {dest}")
 
 
 def find_latest_candidate(candidates_dir, exclude=""):
@@ -99,9 +139,13 @@ def make_table(sources, ref_map):
 
 def main():
     parser = argparse.ArgumentParser(description="Generate release candidate build metadata")
-    parser.add_argument("--commit", required=True, help="Bundle merge commit SHA")
-    parser.add_argument("--snapshot-file", default="", help="Path to Konflux snapshot YAML file to store alongside build metadata")
+    parser.add_argument("--commit", default="", help="Bundle merge commit SHA")
+    parser.add_argument("--snapshot-file", default="", help="Path to bundle/CLI Konflux snapshot YAML")
+    parser.add_argument("--chart-snapshot-file", default="", help="Path to helm chart Konflux snapshot YAML")
     args = parser.parse_args()
+
+    if not args.commit and not args.chart_snapshot_file:
+        parser.error("at least one of --commit or --chart-snapshot-file is required")
 
     commit_sha = args.commit.strip()
 
@@ -121,26 +165,72 @@ def main():
     olm = release_config.get("release", {}).get("olm", {})
     replaces = str(olm.get("replaces", "")).strip("'\"")
     sources = release_config.get("sources", [])
+    application = str(
+        release_config.get("release", {}).get("konflux", {}).get("application", "")
+    ).strip("'\"")
 
     candidates_dir = Path(f"releases/{version}/candidates")
     build_dir = candidates_dir / build
 
-    # ── Write COMMIT, BUILD, config.yaml, and optional SNAPSHOT ─────────────
-    build_dir.mkdir(parents=True, exist_ok=True)
-    (build_dir / "COMMIT").write_text(commit_sha + "\n")
-    (build_dir / "BUILD").write_text(build + "\n")
-    (build_dir / "config.yaml").write_bytes(config_file.read_bytes())
-    print(f"Written: {build_dir / 'COMMIT'}")
-    print(f"Written: {build_dir / 'BUILD'}")
-    print(f"Written: {build_dir / 'config.yaml'}")
+    build_id = build.rsplit("-", 1)[-1]  # "1" from "v1.22.5-1"
+
+    # ── Write COMMIT, BUILD, config.yaml, and optional bundle SNAPSHOT ───────
+    if commit_sha:
+        build_dir.mkdir(parents=True, exist_ok=True)
+        (build_dir / "COMMIT").write_text(commit_sha + "\n")
+        (build_dir / "BUILD").write_text(build + "\n")
+        (build_dir / "config.yaml").write_bytes(config_file.read_bytes())
+        print(f"Written: {build_dir / 'COMMIT'}")
+        print(f"Written: {build_dir / 'BUILD'}")
+        print(f"Written: {build_dir / 'config.yaml'}")
+
     snapshot_file_src = Path(args.snapshot_file.strip()) if args.snapshot_file.strip() else None
     snapshot = ""
     if snapshot_file_src and snapshot_file_src.exists():
-        dest = build_dir / "snapshot.yaml"
-        dest.write_bytes(snapshot_file_src.read_bytes())
-        print(f"Written: {dest}")
         snap_data = yaml.load(snapshot_file_src.read_text())
+        clean_snapshot(snap_data)
         snapshot = (snap_data.get("metadata") or {}).get("name", "")
+        buf = io.StringIO()
+        yaml.dump(snap_data, buf)
+        snap_text = buf.getvalue()
+        build_dir.mkdir(parents=True, exist_ok=True)
+        for dest_name in ("bundle-snapshot.yaml", "cli-snapshot.yaml"):
+            dest = build_dir / dest_name
+            dest.write_text(snap_text)
+            print(f"Written: {dest}")
+
+        if snapshot and application:
+            for plan_suffix in ("stage", "prod"):
+                write_release_yaml(
+                    dest=build_dir / f"bundle-{plan_suffix}-release.yaml",
+                    generate_name=f"gitops-{version}-{build_id}-{plan_suffix}-",
+                    release_plan=f"{application}-{plan_suffix}",
+                    snapshot_name=snapshot,
+                )
+
+    # ── Write optional chart SNAPSHOT and chart release files ────────────────
+    chart_snapshot_file_src = Path(args.chart_snapshot_file.strip()) if args.chart_snapshot_file.strip() else None
+    if chart_snapshot_file_src and chart_snapshot_file_src.exists():
+        snap_data = yaml.load(chart_snapshot_file_src.read_text())
+        clean_snapshot(snap_data)
+        chart_snapshot = (snap_data.get("metadata") or {}).get("name", "")
+        buf = io.StringIO()
+        yaml.dump(snap_data, buf)
+        build_dir.mkdir(parents=True, exist_ok=True)
+        (build_dir / "chart-snapshot.yaml").write_text(buf.getvalue())
+        print(f"Written: {build_dir / 'chart-snapshot.yaml'}")
+
+        if chart_snapshot and application:
+            for plan_suffix in ("stage", "prod"):
+                write_release_yaml(
+                    dest=build_dir / f"chart-{plan_suffix}-release.yaml",
+                    generate_name=f"gitops-{version}-{build_id}-chart-{plan_suffix}-",
+                    release_plan=f"{application}-chart-{plan_suffix}",
+                    snapshot_name=chart_snapshot,
+                )
+
+    if not commit_sha:
+        return
 
     # ── Section B: Previous build candidate (same version) ───────────────────
     prev_cand_name, prev_cand_dir = find_latest_candidate(candidates_dir, exclude=build)
