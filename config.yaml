@@ -80,7 +80,7 @@ sources:
   - path: sources/gitops-must-gather
     url: https://github.com/redhat-developer/gitops-must-gather.git
     ref: main
-    commit: cb9160c0d5d3ff42668999fc530ecacad9e69d08
+    commit: a46d83799431ff07fdfa70da0db7f72d3688718c
   - path: sources/rollout-extension
     url: https://github.com/argoproj-labs/rollout-extension.git
     ref: master
