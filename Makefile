@@ -121,4 +121,12 @@ agent-helm-chart-push: agent-helm-chart-package
 		exit 1; \
 	fi; \
 	helm push "$$CHART_ARCHIVE" "$(CHART_REGISTRY)"
-	
+
+.PHONY: promote-staging
+promote-staging:
+	python3 hack/promote-release.py staging --candidate $(CANDIDATE)
+
+.PHONY: promote-production
+promote-production:
+	python3 hack/promote-release.py production
+
