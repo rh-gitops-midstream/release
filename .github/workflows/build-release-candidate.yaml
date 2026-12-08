@@ -826,19 +826,31 @@ jobs:
       - name: "Catalog Build [rc]: Create catalog pull request"
         if: |
           github.event_name == 'workflow_dispatch' && !inputs.NIGHTLY &&
-          (steps.p2_merge.outcome == 'success' || steps.effective_sha.conclusion == 'success' || (inputs.START_FROM || 'full-build') == 'catalog-build')
-        uses: peter-evans/create-pull-request@v6
-        with:
-          token: ${{ secrets.GH_TOKEN }}
-          path: catalog
-          commit-message: "${{ steps.p3_metadata.outputs.title }}"
-          branch: build/catalog-${{ steps.p3_metadata.outputs.build }}-${{ steps.p3_metadata.outputs.ts }}
-          delete-branch: true
-          title: "${{ steps.p3_metadata.outputs.title }}"
-          committer: "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
-          author: "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
-          body: "${{ steps.p3_metadata.outputs.body }}"
-          labels: "release-candidate"
+          (steps.p2_merge.outcome == 'success' || steps.effective_sha.conclusion == 'success' || (inputs.START_FROM || 'full-build') == 'catalog-build') &&
+          env.CATALOG_RC_CHANGED == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: |
+          RC_BRANCH="${{ steps.p3_push.outputs.rc_branch }}"
+          CATALOG_REPO="rh-gitops-midstream/catalog"
+
+          gh label create "release-candidate" --repo "$CATALOG_REPO" --color "e11d48" 2>/dev/null || true
+
+          EXISTING_PR=$(gh pr list --repo "$CATALOG_REPO" --head "$RC_BRANCH" --json number --jq '.[0].number // empty')
+          if [[ -n "$EXISTING_PR" ]]; then
+            echo "PR #$EXISTING_PR already exists for $RC_BRANCH. Updating title/body..."
+            gh api --method PATCH "/repos/$CATALOG_REPO/pulls/$EXISTING_PR" \
+              --field title="${{ steps.p3_metadata.outputs.title }}" \
+              --field body="${{ steps.p3_metadata.outputs.body }}"
+          else
+            gh pr create \
+              --repo "$CATALOG_REPO" \
+              --head "$RC_BRANCH" \
+              --base main \
+              --title "${{ steps.p3_metadata.outputs.title }}" \
+              --body "${{ steps.p3_metadata.outputs.body }}" \
+              --label "release-candidate"
+          fi
 
       # ──────────────────────────────────────────────
       # Helm Chart Update
