@@ -26,7 +26,7 @@ sources:
   - path: sources/gitops-operator
     url: https://github.com/redhat-developer/gitops-operator.git
     ref: v1.22
-    commit: 675afd84b12d347e380beb5229eb29150da65564
+    commit: db2274dd02cc59cef7f014680c8ac2881984f2e9
     auto-update: true
   - path: sources/argo-cd
     url: https://github.com/argoproj/argo-cd.git
@@ -96,12 +96,12 @@ sources:
   - path: sources/gitops-must-gather
     url: https://github.com/redhat-developer/gitops-must-gather.git
     ref: main
-    commit: a46d83799431ff07fdfa70da0db7f72d3688718c
+    commit: de2770d0e5f2693248f7ee454fc86aefa3d9f5d5
     auto-update: true
   - path: sources/rollout-extension
     url: https://github.com/argoproj-labs/rollout-extension.git
-    ref: v0.4.2
-    commit: 082000c28c033046eff5c84233c21630e370badb
+    ref: v0.4.3
+    commit: 7521a8ab6e7dd39f55e9a01cd59be9eb393439b8
     auto-update: true
   - path: sources/argocd-agent
     url: https://github.com/argoproj-labs/argocd-agent.git
