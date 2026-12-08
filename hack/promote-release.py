@@ -8,6 +8,7 @@ Usage:
 
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 import time
@@ -114,16 +115,20 @@ def apply_snapshots(candidate_dir: Path) -> list[str]:
     return names
 
 
-def apply_releases(release_dir: Path) -> None:
-    release_files = sorted(release_dir.glob("*-release.yaml"))
-    if not release_files:
-        print(f"[error] No *-release.yaml files found in {release_dir}.", file=sys.stderr)
+def copy_and_apply_releases(src_dir: Path, dest_dir: Path, glob: str) -> None:
+    """Copy release files matching glob from src_dir into dest_dir, then oc create each."""
+    src_files = sorted(src_dir.glob(glob))
+    if not src_files:
+        print(f"[error] No files matching '{glob}' found in {src_dir}.", file=sys.stderr)
         sys.exit(1)
 
-    for f in release_files:
-        print(f"Creating release: {f}")
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    for src in src_files:
+        dest = dest_dir / src.name
+        shutil.copy2(src, dest)
+        print(f"Copied: {src} → {dest}")
         result = subprocess.run(
-            ["oc", "create", "-f", str(f)],
+            ["oc", "create", "-f", str(dest)],
             check=True, capture_output=True, text=True
         )
         print(f"  → {result.stdout.strip()}")
@@ -143,8 +148,27 @@ def cmd_staging(candidate: str) -> None:
     print(f"\n==> Monitoring {len(snapshot_names)} snapshot(s)...")
     wait_for_snapshots(snapshot_names)
 
-    print(f"\n==> All snapshots passed. Applying staging release CRs...")
-    apply_releases(Path(f"releases/{version}/staging"))
+    staging_dir = Path(f"releases/{version}/staging")
+
+    print(f"\n==> All snapshots passed. Copying release CRs to staging...")
+    # Copy both stage and prod release files so production knows which candidate was staged.
+    for f in sorted(candidate_dir.glob("*-release.yaml")):
+        dest = staging_dir / f.name
+        staging_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(f, dest)
+        print(f"Copied: {f} → {dest}")
+
+    print(f"\n==> Applying staging release CRs...")
+    stage_files = sorted(staging_dir.glob("*-stage-release.yaml"))
+    if not stage_files:
+        print(f"[error] No *-stage-release.yaml files found in {staging_dir}.", file=sys.stderr)
+        sys.exit(1)
+    for f in stage_files:
+        result = subprocess.run(
+            ["oc", "create", "-f", str(f)],
+            check=True, capture_output=True, text=True
+        )
+        print(f"  → {result.stdout.strip()}")
 
     print("\n==> Staging promotion complete.")
 
@@ -153,18 +177,22 @@ def cmd_production() -> None:
     version = read_version()
 
     staging_dir = Path(f"releases/{version}/staging")
-    staging_files = list(staging_dir.glob("*-release.yaml")) if staging_dir.is_dir() else []
-    if not staging_files:
+    prod_files = list(staging_dir.glob("*-prod-release.yaml")) if staging_dir.is_dir() else []
+    if not prod_files:
         print(
-            f"[error] No staging release files found in {staging_dir}.\n"
-            f"        Promote to staging first: python3 hack/promote.py staging --candidate <build>",
+            f"[error] No production release files found in {staging_dir}.\n"
+            f"        Promote to staging first: python3 hack/promote-release.py staging --candidate <build>",
             file=sys.stderr,
         )
         sys.exit(1)
 
     print(f"==> Production promotion: version={version}")
 
-    apply_releases(Path(f"releases/{version}/production"))
+    copy_and_apply_releases(
+        src_dir=staging_dir,
+        dest_dir=Path(f"releases/{version}/production"),
+        glob="*-prod-release.yaml",
+    )
 
     print("\n==> Production promotion complete.")
 
