@@ -1,0 +1,135 @@
+name: Promote Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      TARGET:
+        description: 'Promotion target'
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+      CANDIDATE:
+        description: 'Build candidate tag (e.g. v1.22.5-1)'
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  promote:
+    name: Promote to ${{ inputs.TARGET }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Resolve target branch
+        id: branch
+        run: |
+          CANDIDATE="${{ inputs.CANDIDATE }}"
+          MAJOR_MINOR=$(echo "$CANDIDATE" | grep -oP '\d+\.\d+' | head -n1)
+          if [[ -z "$MAJOR_MINOR" ]]; then
+            echo "[error] Cannot derive branch from CANDIDATE='${CANDIDATE}'. Expected format: v1.22.5-1"
+            exit 1
+          fi
+          TARGET_BRANCH="release-${MAJOR_MINOR}"
+          echo "target_branch=${TARGET_BRANCH}" >> "$GITHUB_OUTPUT"
+          echo "Resolved branch: ${TARGET_BRANCH}"
+
+      - name: Checkout code
+        uses: actions/checkout@8410ad0602e1e429cee44a835ae9f77f654a6694 # v4.0.0
+        with:
+          ref: ${{ steps.branch.outputs.target_branch }}
+          token: ${{ secrets.GH_TOKEN }}
+
+      - name: Set up Git config
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Validate promotion order (production guard)
+        if: inputs.TARGET == 'production'
+        run: |
+          VERSION=$(grep -A1 '^release:' config.yaml | grep 'version:' | sed "s/.*version:[ ]*['\"]*//" | sed "s/['\"].*//")
+          STAGING_DIR="releases/${VERSION}/staging"
+
+          if ! ls "${STAGING_DIR}"/*-prod-release.yaml 2>/dev/null | grep -q .; then
+            echo "[error] No staging release files found in ${STAGING_DIR}."
+            echo "        You must promote to staging before promoting to production."
+            exit 1
+          fi
+
+          echo "Staging gate passed: found release files in ${STAGING_DIR}."
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Configure Konflux cluster access
+        env:
+          KONFLUX_URL: ${{ secrets.KONFLUX_URL }}
+          KONFLUX_TOKEN: ${{ secrets.KONFLUX_TOKEN }}
+        run: |
+          curl -sSLO https://mirror.openshift.com/pub/openshift-v4/clients/ocp/stable/openshift-client-linux.tar.gz
+          tar -xf openshift-client-linux.tar.gz oc
+          sudo mv oc /usr/local/bin/
+          oc version --client
+
+          oc login "$KONFLUX_URL" --token="$KONFLUX_TOKEN" --insecure-skip-tls-verify=true
+          oc project rh-openshift-gitops-tenant
+
+      - name: Promote to staging
+        if: inputs.TARGET == 'staging'
+        run: python3 hack/promote-release.py staging --candidate "${{ inputs.CANDIDATE }}"
+
+      - name: Promote to production
+        if: inputs.TARGET == 'production'
+        run: python3 hack/promote-release.py production --candidate "${{ inputs.CANDIDATE }}"
+
+      - name: Prepare PR metadata
+        id: pr_meta
+        run: |
+          VERSION=$(grep -A1 '^release:' config.yaml | grep 'version:' | sed "s/.*version:[ ]*['\"]*//" | sed "s/['\"].*//")
+          TIMESTAMP=$(date -u +"%Y%m%d-%H%M%S")
+          TARGET="${{ inputs.TARGET }}"
+          CANDIDATE="${{ inputs.CANDIDATE }}"
+
+          if [[ "$TARGET" == "staging" ]]; then
+            TITLE="chore(release): promote ${CANDIDATE} to staging [${VERSION}]"
+            ADD_PATH="releases/${VERSION}/staging/"
+            BODY="Copies release CRs from candidate \`${CANDIDATE}\` into \`releases/${VERSION}/staging/\` and applies them to the Konflux staging release plan."
+          else
+            TITLE="chore(release): promote to production [${VERSION}]"
+            ADD_PATH="releases/${VERSION}/production/"
+            BODY="Copies release CRs from staging into \`releases/${VERSION}/production/\` and applies them to the Konflux production release plan."
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "timestamp=$TIMESTAMP" >> "$GITHUB_OUTPUT"
+          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
+          echo "add_path=$ADD_PATH" >> "$GITHUB_OUTPUT"
+          {
+            echo "body<<EOF"
+            echo "$BODY"
+            echo ""
+            echo "**Branch:** \`${{ steps.branch.outputs.target_branch }}\`"
+            echo "**Run:** [${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Create Pull Request
+        id: create_pr
+        uses: peter-evans/create-pull-request@v6
+        with:
+          token: ${{ secrets.GH_TOKEN }}
+          commit-message: ${{ steps.pr_meta.outputs.title }}
+          branch: release/${{ inputs.TARGET }}-${{ steps.pr_meta.outputs.version }}-${{ steps.pr_meta.outputs.timestamp }}
+          base: ${{ steps.branch.outputs.target_branch }}
+          delete-branch: true
+          title: ${{ steps.pr_meta.outputs.title }}
+          body: ${{ steps.pr_meta.outputs.body }}
+          add-paths: ${{ steps.pr_meta.outputs.add_path }}
