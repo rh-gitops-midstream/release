@@ -987,6 +987,10 @@ jobs:
         if: steps.metadata_merge.outcome == 'success' || (inputs.START_FROM || 'full-build') == 'helm-build'
         run: echo "CURRENT_STAGE=Helm Chart Update" >> "$GITHUB_ENV"
 
+      - name: "Helm Chart Update: Pull latest branch commits"
+        if: steps.metadata_merge.outcome == 'success' || (inputs.START_FROM || 'full-build') == 'helm-build'
+        run: git pull origin ${{ steps.branch.outputs.target }}
+
       - name: "Helm Chart Update: Check branch eligibility"
         if: steps.metadata_merge.outcome == 'success' || (inputs.START_FROM || 'full-build') == 'helm-build'
         id: helm_eligible
