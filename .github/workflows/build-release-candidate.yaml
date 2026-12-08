@@ -1357,11 +1357,9 @@ jobs:
         id: helm_snapshot_prep
         run: |
           set -euo pipefail
-          VERSION=$(yq -r '.release.version' config.yaml)
+          python3 hack/generate-build-data.py \
+            --chart-snapshot-file "$RUNNER_TEMP/chart-snapshot.yaml"
           BUILD=$(cat BUILD)
-          DEST="releases/${VERSION}/candidates/${BUILD}/chart-snapshot.yaml"
-          cp "$RUNNER_TEMP/chart-snapshot.yaml" "$DEST"
-          echo "Written: $DEST"
           TIMESTAMP=$(date -u +"%Y%m%d-%H%M%S")
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
           echo "ts=$TIMESTAMP" >> "$GITHUB_OUTPUT"
