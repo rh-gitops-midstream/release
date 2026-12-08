@@ -99,6 +99,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y skopeo podman
+          pip install -r requirements.txt
           KUBECTL_VERSION=$(curl -sSL https://dl.k8s.io/release/stable.txt)
           curl -sSLO "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
           chmod +x kubectl && sudo mv kubectl /usr/local/bin/
