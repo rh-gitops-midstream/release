@@ -173,7 +173,7 @@ def cmd_staging(candidate: str) -> None:
     print("\n==> Staging promotion complete.")
 
 
-def cmd_production() -> None:
+def cmd_production(candidate: str) -> None:
     version = read_version()
 
     staging_dir = Path(f"releases/{version}/staging")
@@ -186,7 +186,7 @@ def cmd_production() -> None:
         )
         sys.exit(1)
 
-    print(f"==> Production promotion: version={version}")
+    print(f"==> Production promotion: version={version} candidate={candidate}")
 
     copy_and_apply_releases(
         src_dir=staging_dir,
@@ -204,14 +204,15 @@ def main() -> None:
     stage_p = sub.add_parser("staging", help="Promote candidate to staging")
     stage_p.add_argument("--candidate", required=True, help="Candidate build tag, e.g. v1.22.5-1")
 
-    sub.add_parser("production", help="Promote from staging to production")
+    prod_p = sub.add_parser("production", help="Promote from staging to production")
+    prod_p.add_argument("--candidate", required=True, help="Candidate build tag, e.g. v1.22.5-1")
 
     args = parser.parse_args()
 
     if args.target == "staging":
         cmd_staging(args.candidate)
     else:
-        cmd_production()
+        cmd_production(args.candidate)
 
 
 if __name__ == "__main__":

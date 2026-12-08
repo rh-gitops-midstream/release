@@ -128,5 +128,5 @@ promote-staging:
 
 .PHONY: promote-production
 promote-production:
-	python3 hack/promote-release.py production
+	python3 hack/promote-release.py production --candidate $(CANDIDATE)
 

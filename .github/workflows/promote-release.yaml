@@ -3,10 +3,6 @@ name: Promote Release
 on:
   workflow_dispatch:
     inputs:
-      TARGET_BRANCH:
-        description: 'Branch to promote (e.g. release-1.22, release-1.23)'
-        required: true
-        type: string
       TARGET:
         description: 'Promotion target'
         required: true
@@ -15,8 +11,8 @@ on:
           - staging
           - production
       CANDIDATE:
-        description: 'Build candidate tag (e.g. v1.22.5-1) — required for staging, ignored for production'
-        required: false
+        description: 'Build candidate tag (e.g. v1.22.5-1)'
+        required: true
         type: string
 
 permissions: {}
@@ -32,17 +28,23 @@ jobs:
       pull-requests: write
 
     steps:
-      - name: Validate inputs
+      - name: Resolve target branch
+        id: branch
         run: |
-          if [[ "${{ inputs.TARGET }}" == "staging" && -z "${{ inputs.CANDIDATE }}" ]]; then
-            echo "[error] CANDIDATE is required when promoting to staging."
+          CANDIDATE="${{ inputs.CANDIDATE }}"
+          MAJOR_MINOR=$(echo "$CANDIDATE" | grep -oP '\d+\.\d+' | head -n1)
+          if [[ -z "$MAJOR_MINOR" ]]; then
+            echo "[error] Cannot derive branch from CANDIDATE='${CANDIDATE}'. Expected format: v1.22.5-1"
             exit 1
           fi
+          TARGET_BRANCH="release-${MAJOR_MINOR}"
+          echo "target_branch=${TARGET_BRANCH}" >> "$GITHUB_OUTPUT"
+          echo "Resolved branch: ${TARGET_BRANCH}"
 
       - name: Checkout code
         uses: actions/checkout@8410ad0602e1e429cee44a835ae9f77f654a6694 # v4.0.0
         with:
-          ref: ${{ inputs.TARGET_BRANCH }}
+          ref: ${{ steps.branch.outputs.target_branch }}
           token: ${{ secrets.GH_TOKEN }}
 
       - name: Set up Git config
@@ -86,7 +88,7 @@ jobs:
 
       - name: Promote to production
         if: inputs.TARGET == 'production'
-        run: python3 hack/promote-release.py production
+        run: python3 hack/promote-release.py production --candidate "${{ inputs.CANDIDATE }}"
 
       - name: Prepare PR metadata
         id: pr_meta
@@ -114,7 +116,7 @@ jobs:
             echo "body<<EOF"
             echo "$BODY"
             echo ""
-            echo "**Branch:** \`${{ inputs.TARGET_BRANCH }}\`"
+            echo "**Branch:** \`${{ steps.branch.outputs.target_branch }}\`"
             echo "**Run:** [${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
@@ -126,7 +128,7 @@ jobs:
           token: ${{ secrets.GH_TOKEN }}
           commit-message: ${{ steps.pr_meta.outputs.title }}
           branch: release/${{ inputs.TARGET }}-${{ steps.pr_meta.outputs.version }}-${{ steps.pr_meta.outputs.timestamp }}
-          base: ${{ inputs.TARGET_BRANCH }}
+          base: ${{ steps.branch.outputs.target_branch }}
           delete-branch: true
           title: ${{ steps.pr_meta.outputs.title }}
           body: ${{ steps.pr_meta.outputs.body }}
