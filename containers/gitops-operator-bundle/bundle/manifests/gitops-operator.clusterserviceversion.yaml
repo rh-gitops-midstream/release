@@ -875,9 +875,9 @@ spec:
                       - name: ARGOCD_EXTENSION_IMAGE
                         value: registry.redhat.io/openshift-gitops-1/argocd-extensions-rhel9@sha256:2d31b61b4af16c2509cbc8bf91f53ace086b0885fc1ea220358e9a75ec7fbbf5
                       - name: RELATED_IMAGE_ARGO_ROLLOUTS_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/argo-rollouts-rhel9@sha256:1c8a82dc5f75ea18b7f2fbaad485a1860e2684f891e9d952bae684b7f01e200a
+                        value: registry.redhat.io/openshift-gitops-1/argo-rollouts-rhel9@sha256:07178d8ac815bba5612756c434432cf6d7f9604da48e72339552d57ea3ad8812
                       - name: ARGO_ROLLOUTS_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/argo-rollouts-rhel9@sha256:1c8a82dc5f75ea18b7f2fbaad485a1860e2684f891e9d952bae684b7f01e200a
+                        value: registry.redhat.io/openshift-gitops-1/argo-rollouts-rhel9@sha256:07178d8ac815bba5612756c434432cf6d7f9604da48e72339552d57ea3ad8812
                       - name: RELATED_IMAGE_MUST_GATHER_IMAGE
                         value: registry.redhat.io/openshift-gitops-1/must-gather-rhel9@sha256:95c7bfd1cbb068afedcb8f24c352218eadad2160c41c6b4834ec340bd425b110
                       - name: RELATED_IMAGE_KUBE_RBAC_PROXY_IMAGE
@@ -1049,7 +1049,7 @@ spec:
     - name: argocd_extension_image
       image: registry.redhat.io/openshift-gitops-1/argocd-extensions-rhel9@sha256:2d31b61b4af16c2509cbc8bf91f53ace086b0885fc1ea220358e9a75ec7fbbf5
     - name: argo_rollouts_image
-      image: registry.redhat.io/openshift-gitops-1/argo-rollouts-rhel9@sha256:1c8a82dc5f75ea18b7f2fbaad485a1860e2684f891e9d952bae684b7f01e200a
+      image: registry.redhat.io/openshift-gitops-1/argo-rollouts-rhel9@sha256:07178d8ac815bba5612756c434432cf6d7f9604da48e72339552d57ea3ad8812
     - name: must_gather_image
       image: registry.redhat.io/openshift-gitops-1/must-gather-rhel9@sha256:95c7bfd1cbb068afedcb8f24c352218eadad2160c41c6b4834ec340bd425b110
     - name: argocd_principal_image
