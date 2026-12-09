@@ -6,4 +6,4 @@ metadata:
 spec:
   gracePeriodDays: 30
   releasePlan: gitops-1-22-prod
-  snapshot: gitops-1-22-20261208-165857-000
+  snapshot: gitops-1-22-20261209-113547-000
