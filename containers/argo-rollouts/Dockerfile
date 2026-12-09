@@ -18,7 +18,7 @@
 # Argo Rollouts Openshift Routes Plugin Build stage which performs the actual build of Argo Rollouts binaries
 ####################################################################################################
 
-FROM registry.redhat.io/rhel9/go-toolset:1.27 as rollouts-plugin-trafficrouter-openshift-build
+FROM registry.redhat.io/rhel9/go-toolset:1.26 as rollouts-plugin-trafficrouter-openshift-build
 USER root
 
 COPY sources/rollouts-plugin-trafficrouter-openshift/ /go/src/github.com/argoproj/rollouts-plugin-trafficrouter-openshift
