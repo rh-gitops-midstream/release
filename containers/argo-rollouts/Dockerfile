@@ -35,7 +35,7 @@ RUN CGO_ENABLED=1 GOEXPERIMENT=strictfipsruntime go build -v -tags strictfipsrun
 # Argo Rollouts Build stage which performs the actual build of Argo Rollouts binaries
 ####################################################################################################
 
-FROM registry.redhat.io/rhel9/go-toolset:1.27 AS argo-rollouts-build
+FROM registry.redhat.io/rhel9/go-toolset:1.26 AS argo-rollouts-build
 USER root
 
 COPY sources/argo-rollouts/ /go/src/github.com/argoproj/argo-rollouts
