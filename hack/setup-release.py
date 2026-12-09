@@ -12,6 +12,7 @@ CONFIG_PATH = Path("config.yaml")
 BUILD_PATH = Path("BUILD")
 TEKTON_DIR = Path(".tekton")
 CONTAINERS_DIR = Path("containers")
+KONFLUX_DIR = Path(".konflux")
 
 
 def read_release_version(config_path: Path) -> str:
@@ -244,13 +245,62 @@ def update_tekton_files(config_path: Path, tekton_dir: Path) -> None:
         print("No .tekton files needed updates")
 
 
+def update_konflux_files(config_path: Path, konflux_dir: Path) -> None:
+    """Update .konflux ReleasePlan YAML files with the current release version."""
+    if not konflux_dir.exists():
+        print("No .konflux directory found, skipping")
+        return
+
+    config_version = read_release_version(config_path)
+
+    if config_version.startswith("99.99"):
+        print("Skipping .konflux updates for development version 99.99.X")
+        return
+
+    xy_format = convert_version_to_xy_format(config_version)       # e.g. "1-22"
+    xdoty_format = convert_version_to_xdoty_format(config_version)  # e.g. "1.22"
+
+    yaml_files = sorted(konflux_dir.glob("*.yaml"))
+    updated_files = []
+
+    for yaml_file in yaml_files:
+        content = yaml_file.read_text(encoding="utf-8")
+        updated = content
+
+        # Update gitops-X-Y references (name, application, releasePlanAdmission label)
+        updated = re.sub(r'gitops-\d+-\d+', f'gitops-{xy_format}', updated)
+
+        # Update fixVersion = X.Y.Z in jira query
+        updated = re.sub(r'fixVersion = \d+\.\d+\.\d+', f'fixVersion = {config_version}', updated)
+
+        # Update version strings in topic/synopsis (e.g. v1.19.3)
+        updated = re.sub(r'v\d+\.\d+\.\d+', f'v{config_version}', updated)
+
+        # Update documentation URL X.Y path segment
+        updated = re.sub(
+            r'(docs\.redhat\.com/en/documentation/red_hat_openshift_gitops/)\d+\.\d+/',
+            rf'\g<1>{xdoty_format}/',
+            updated,
+        )
+
+        if updated != content:
+            yaml_file.write_text(updated, encoding="utf-8")
+            updated_files.append(yaml_file.name)
+
+    if updated_files:
+        print(f"Updated .konflux files: {', '.join(updated_files)}")
+    else:
+        print("No .konflux files needed updates")
+
+
 def main() -> int:
     new_build = update_build_file(CONFIG_PATH, BUILD_PATH)
     print(f"BUILD updated to {new_build}")
-    
+
     update_tekton_files(CONFIG_PATH, TEKTON_DIR)
     update_container_dockerfiles_cpe(CONFIG_PATH, CONTAINERS_DIR)
-    
+    update_konflux_files(CONFIG_PATH, KONFLUX_DIR)
+
     return 0
 
 
