@@ -129,6 +129,7 @@ new_env = [
     {'name': 'RELATED_IMAGE_GITOPS_PROMOTER_IMAGE', 'value': images['gitops-promoter']},
     {'name': 'GITOPS_PROMOTER_IMAGE', 'value': images['gitops-promoter']},
     {'name': 'GITOPS_AI_CONTROLLER_IMAGE', 'value': images['gitops-ai-controller']},
+    {'name': 'GITOPS_AI_SKILLS_IMAGE', 'value': "registry.redhat.io/openshift-layered-ai/skills:latest"},
 ]
 
 # --- OLM fields ---
