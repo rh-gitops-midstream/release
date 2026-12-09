@@ -1,0 +1,55 @@
+apiVersion: appstudio.redhat.com/v1alpha1
+kind: ReleasePlan
+metadata:
+  name: gitops-1-21-stage
+  namespace: rh-openshift-gitops-tenant
+  labels:
+    release.appstudio.openshift.io/auto-release: "false"
+    release.appstudio.openshift.io/standing-attribution: "true"
+    release.appstudio.openshift.io/releasePlanAdmission: "gitops-1-21-stage"
+    release.appstudio.openshift.io/author: sghadi1203
+spec:
+  application: "gitops-1-21"
+  target: rhtap-releng-tenant
+  collectors:
+    serviceAccountName: rh-openshift-gitops-collectors-sa
+    secrets:
+      - jira-collectors-secret
+    items:
+      - name: fixed-cve
+        params: []
+        type: fixed-cve
+      - name: project-issues
+        params:
+          - name: url
+            value: https://redhat.atlassian.net
+          - name: query
+            value: 'project = "OpenShift GitOps" and status in ("Closed", "Release Pending") and labels not in ("no-errata") and fixVersion = 1.21.10'
+          - name: secretName
+            value: "jira-collectors-secret"
+        timeout: 60
+        type: jira
+  data:
+    releaseNotes:
+      topic: |-
+        {%- if advisory.spec.type == "RHSA" %} 
+        {{ advisory.spec.severity }}: {{ advisory.spec.product_name }} v1.21.10 security update
+        {%- else %}
+        {{ advisory.spec.product_name }} v1.21.10 bug fix and enhancement update
+        {%- endif %}
+      synopsis: |
+        {%- if advisory.spec.type == "RHSA" %} 
+        {{ advisory.spec.severity }}: {{ advisory.spec.product_name }} v1.21.10 security update
+        {%- else %}
+        {{ advisory.spec.product_name }} v1.21.10 bug fix and enhancement update
+        {%- endif %}
+      description: |
+        An update is now available for Red Hat OpenShift GitOps. 
+      solution: |
+        Before applying this update, make sure all previously released errata relevant to your system have been applied.
+
+        For details on how to apply this update, refer to:
+
+        https://access.redhat.com/articles/11258
+      references:
+        - https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.21/
