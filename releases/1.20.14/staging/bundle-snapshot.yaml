@@ -1,7 +1,7 @@
 apiVersion: appstudio.redhat.com/v1alpha1
 kind: Snapshot
 metadata:
-  name: gitops-1.20.14-4-snapshot
+  name: gitops-1-20-14-4-snapshot
   namespace: rh-openshift-gitops-tenant
 spec:
   application: gitops-1-20

@@ -1,7 +1,7 @@
 apiVersion: appstudio.redhat.com/v1alpha1
 kind: Release
 metadata:
-  generateName: gitops-1.20.14-4-stage-
+  generateName: gitops-1-20-14-4-stage-
   namespace: rh-openshift-gitops-tenant
 spec:
   data:
@@ -9,4 +9,4 @@ spec:
       type: RHSA
   gracePeriodDays: 30
   releasePlan: gitops-1-20-stage
-  snapshot: gitops-1.20.14-4-snapshot
+  snapshot: gitops-1-20-14-4-snapshot
