@@ -77,10 +77,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
       - name: Validate promotion order (production guard)
         if: inputs.TARGET == 'production'
         run: |
-          VERSION=$(grep -A1 '^release:' config.yaml | grep 'version:' | sed "s/.*version:[ ]*['\"]*//" | sed "s/['\"].*//")
+          VERSION=$(python3 -c "from ruamel.yaml import YAML; y=YAML(); c=y.load(open('config.yaml')); print(str(c['release']['version']).strip(\"'\\\"\"))")
           STAGING_DIR="releases/${VERSION}/staging"
 
           if ! ls "${STAGING_DIR}"/*-prod-release.yaml 2>/dev/null | grep -q .; then
@@ -90,9 +93,6 @@ jobs:
           fi
 
           echo "Staging gate passed: found release files in ${STAGING_DIR}."
-
-      - name: Install Python dependencies
-        run: pip install -r requirements.txt
 
       - name: Configure Konflux cluster access
         if: inputs.TARGET == 'staging'
@@ -133,7 +133,11 @@ jobs:
       - name: Prepare PR metadata
         id: pr_meta
         run: |
-          VERSION=$(grep -A1 '^release:' config.yaml | grep 'version:' | sed "s/.*version:[ ]*['\"]*//" | sed "s/['\"].*//")
+          VERSION=$(python3 -c "from ruamel.yaml import YAML; y=YAML(); c=y.load(open('config.yaml')); print(str(c['release']['version']).strip(\"'\\\"\"))")
+          if [[ -z "$VERSION" ]]; then
+            echo "[error] Could not extract release.version from config.yaml"
+            exit 1
+          fi
           TIMESTAMP=$(date -u +"%Y%m%d-%H%M%S")
           TARGET="${{ inputs.TARGET }}"
           CANDIDATE="${{ inputs.CANDIDATE }}"
