@@ -38,12 +38,15 @@ def read_version() -> str:
     return version
 
 
-def oc(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["oc", *args], check=True, text=True)
+SNAPSHOT_RESOURCE = "snapshots.appstudio.redhat.com"
 
 
-def oc_json(*args: str) -> dict:
-    result = subprocess.run(["oc", *args, "-o", "json"], check=True, capture_output=True, text=True)
+def kubectl(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["kubectl", *args], check=True, text=True)
+
+
+def kubectl_json(*args: str) -> dict:
+    result = subprocess.run(["kubectl", *args, "-o", "json"], check=True, capture_output=True, text=True)
     return json.loads(result.stdout)
 
 
@@ -66,7 +69,7 @@ def wait_for_snapshots(snapshot_names: list[str]) -> None:
         still_pending = set()
         for name in sorted(pending):
             try:
-                obj = oc_json("get", "snapshot", name, "-n", NAMESPACE)
+                obj = kubectl_json("get", SNAPSHOT_RESOURCE, name, "-n", NAMESPACE)
             except subprocess.CalledProcessError as e:
                 print(f"  [{name}] could not fetch snapshot: {e}", file=sys.stderr)
                 still_pending.add(name)
@@ -105,7 +108,7 @@ def apply_snapshots(candidate_dir: Path) -> list[str]:
     names = []
     for f in snapshot_files:
         print(f"Applying snapshot: {f}")
-        oc("apply", "-f", str(f))
+        kubectl("apply", "-f", str(f))
         snap = yaml.load(f.read_text())
         name = snap.get("metadata", {}).get("name", "")
         if not name:
