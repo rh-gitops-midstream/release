@@ -7,6 +7,7 @@ Usage:
 """
 
 import argparse
+import io
 import json
 import shutil
 import subprocess
@@ -14,7 +15,7 @@ import sys
 import time
 from pathlib import Path
 
-from ruamel.yaml import YAML
+from ruamel.yaml import YAML, CommentedMap
 
 NAMESPACE = "rh-openshift-gitops-tenant"
 POLL_INTERVAL = 15   # seconds between snapshot status polls
@@ -115,8 +116,8 @@ def apply_snapshots(candidate_dir: Path) -> list[str]:
     return names
 
 
-def copy_and_apply_releases(src_dir: Path, dest_dir: Path, glob: str) -> None:
-    """Copy release files matching glob from src_dir into dest_dir, then oc create each."""
+def copy_releases(src_dir: Path, dest_dir: Path, glob: str) -> None:
+    """Copy release files matching glob from src_dir into dest_dir."""
     src_files = sorted(src_dir.glob(glob))
     if not src_files:
         print(f"[error] No files matching '{glob}' found in {src_dir}.", file=sys.stderr)
@@ -127,21 +128,96 @@ def copy_and_apply_releases(src_dir: Path, dest_dir: Path, glob: str) -> None:
         dest = dest_dir / src.name
         shutil.copy2(src, dest)
         print(f"Copied: {src} → {dest}")
-        result = subprocess.run(
-            ["oc", "create", "-f", str(dest)],
-            check=True, capture_output=True, text=True
-        )
-        print(f"  → {result.stdout.strip()}")
 
 
-def cmd_staging(candidate: str) -> None:
+def determine_advisory_type(version: str, explicit: str = "") -> str:
+    """Return RHEA (x.y.0) or RHBA (x.y.z, z>0); RHSA must be passed explicitly."""
+    if explicit:
+        return explicit
+    parts = version.split(".")
+    z = int(parts[2]) if len(parts) >= 3 else 0
+    return "RHEA" if z == 0 else "RHBA"
+
+
+def write_release_yaml(dest: Path, generate_name: str, release_plan: str,
+                       snapshot_name: str, advisory_type: str) -> None:
+    """Write a Release CR YAML file."""
+    release = CommentedMap()
+    release["apiVersion"] = "appstudio.redhat.com/v1alpha1"
+    release["kind"] = "Release"
+    meta = CommentedMap()
+    meta["generateName"] = generate_name
+    meta["namespace"] = NAMESPACE
+    release["metadata"] = meta
+    spec = CommentedMap()
+    release_notes = CommentedMap()
+    release_notes["type"] = advisory_type
+    data = CommentedMap()
+    data["releaseNotes"] = release_notes
+    spec["data"] = data
+    spec["gracePeriodDays"] = 30
+    spec["releasePlan"] = release_plan
+    spec["snapshot"] = snapshot_name
+    release["spec"] = spec
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    buf = io.StringIO()
+    yaml.dump(release, buf)
+    dest.write_text(buf.getvalue())
+    print(f"Written: {dest}")
+
+
+def generate_release_yamls(dest_dir: Path, candidate_dir: Path, version: str,
+                           build: str, application: str, advisory_type: str) -> None:
+    """Generate stage and prod Release CRs from snapshot files in the candidate dir."""
+    build_id = build.lstrip("v").rsplit("-", 1)[-1]  # "3" from "v1.23.0-3"
+    dest_dir.mkdir(parents=True, exist_ok=True)
+
+    bundle_snap = candidate_dir / "bundle-snapshot.yaml"
+    if bundle_snap.exists():
+        snap_name = yaml.load(bundle_snap.read_text())["metadata"]["name"]
+        for suffix in ("stage", "prod"):
+            write_release_yaml(
+                dest=dest_dir / f"bundle-{suffix}-release.yaml",
+                generate_name=f"gitops-{version}-{build_id}-{suffix}-",
+                release_plan=f"{application}-{suffix}",
+                snapshot_name=snap_name,
+                advisory_type=advisory_type,
+            )
+
+    chart_snap = candidate_dir / "chart-snapshot.yaml"
+    if chart_snap.exists():
+        snap_name = yaml.load(chart_snap.read_text())["metadata"]["name"]
+        for suffix in ("stage", "prod"):
+            write_release_yaml(
+                dest=dest_dir / f"chart-{suffix}-release.yaml",
+                generate_name=f"gitops-{version}-{build_id}-chart-{suffix}-",
+                release_plan=f"{application}-chart-{suffix}",
+                snapshot_name=snap_name,
+                advisory_type=advisory_type,
+            )
+
+
+def read_application() -> str:
+    config = yaml.load(Path("config.yaml").read_text())
+    application = str(
+        config.get("release", {}).get("konflux", {}).get("application", "")
+    ).strip("'\"")
+    if not application:
+        print("[error] release.konflux.application not found in config.yaml.", file=sys.stderr)
+        sys.exit(1)
+    return application
+
+
+def cmd_staging(candidate: str, advisory_type: str = "") -> None:
     version = read_version()
+    application = read_application()
     candidate_dir = Path(f"releases/{version}/candidates/{candidate}")
     if not candidate_dir.is_dir():
         print(f"[error] Candidate directory not found: {candidate_dir}", file=sys.stderr)
         sys.exit(1)
 
-    print(f"==> Staging promotion: version={version} candidate={candidate}")
+    advisory = determine_advisory_type(version, explicit=advisory_type)
+    print(f"==> Staging promotion: version={version} candidate={candidate} advisory={advisory}")
 
     snapshot_names = apply_snapshots(candidate_dir)
 
@@ -150,27 +226,10 @@ def cmd_staging(candidate: str) -> None:
 
     staging_dir = Path(f"releases/{version}/staging")
 
-    print(f"\n==> All snapshots passed. Copying release CRs to staging...")
-    # Copy both stage and prod release files so production knows which candidate was staged.
-    for f in sorted(candidate_dir.glob("*-release.yaml")):
-        dest = staging_dir / f.name
-        staging_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(f, dest)
-        print(f"Copied: {f} → {dest}")
+    print(f"\n==> All snapshots passed. Generating release CRs in staging...")
+    generate_release_yamls(staging_dir, candidate_dir, version, candidate, application, advisory)
 
-    print(f"\n==> Applying staging release CRs...")
-    stage_files = sorted(staging_dir.glob("*-stage-release.yaml"))
-    if not stage_files:
-        print(f"[error] No *-stage-release.yaml files found in {staging_dir}.", file=sys.stderr)
-        sys.exit(1)
-    for f in stage_files:
-        result = subprocess.run(
-            ["oc", "create", "-f", str(f)],
-            check=True, capture_output=True, text=True
-        )
-        print(f"  → {result.stdout.strip()}")
-
-    print("\n==> Staging promotion complete.")
+    print("\n==> Staging promotion complete. Open a PR with the staging/ files; they will be applied to the cluster on merge.")
 
 
 def cmd_production(candidate: str) -> None:
@@ -188,13 +247,13 @@ def cmd_production(candidate: str) -> None:
 
     print(f"==> Production promotion: version={version} candidate={candidate}")
 
-    copy_and_apply_releases(
+    copy_releases(
         src_dir=staging_dir,
         dest_dir=Path(f"releases/{version}/production"),
         glob="*-prod-release.yaml",
     )
 
-    print("\n==> Production promotion complete.")
+    print("\n==> Production promotion complete. Open a PR with the production/ files; they will be applied to the cluster on merge.")
 
 
 def main() -> None:
@@ -203,6 +262,8 @@ def main() -> None:
 
     stage_p = sub.add_parser("staging", help="Promote candidate to staging")
     stage_p.add_argument("--candidate", required=True, help="Candidate build tag, e.g. v1.22.5-1")
+    stage_p.add_argument("--advisory-type", default="", choices=["RHSA", "RHEA", "RHBA"],
+                         help="Override advisory type in release YAMLs (default: keep generated value)")
 
     prod_p = sub.add_parser("production", help="Promote from staging to production")
     prod_p.add_argument("--candidate", required=True, help="Candidate build tag, e.g. v1.22.5-1")
@@ -210,7 +271,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.target == "staging":
-        cmd_staging(args.candidate)
+        cmd_staging(args.candidate, getattr(args, "advisory_type", ""))
     else:
         cmd_production(args.candidate)
 
