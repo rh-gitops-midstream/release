@@ -60,8 +60,8 @@ def clean_snapshot(snap_data):
 
 
 def make_snapshot_name(build, snapshot_type=""):
-    """Return a predictable snapshot name: gitops-x.y.z-snapshot."""
-    build_ver = build.lstrip("v")
+    """Return a predictable snapshot name: gitops-x-y-z-n-snapshot."""
+    build_ver = build.lstrip("v").replace(".", "-")
     if snapshot_type:
         return f"gitops-{build_ver}-{snapshot_type}-snapshot"
     return f"gitops-{build_ver}-snapshot"

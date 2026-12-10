@@ -181,6 +181,7 @@ def generate_release_yamls(dest_dir: Path, candidate_dir: Path, version: str,
     if components is None:
         components = {"containers"}
     build_id = build.lstrip("v").rsplit("-", 1)[-1]  # "3" from "v1.23.0-3"
+    ver_slug = version.replace(".", "-")              # "1-20-14" from "1.20.14"
     dest_dir.mkdir(parents=True, exist_ok=True)
 
     if "containers" in components:
@@ -189,7 +190,7 @@ def generate_release_yamls(dest_dir: Path, candidate_dir: Path, version: str,
             snap_name = yaml.load(bundle_snap.read_text())["metadata"]["name"]
             write_release_yaml(
                 dest=dest_dir / "bundle-stage-release.yaml",
-                generate_name=f"gitops-{version}-{build_id}-stage-",
+                generate_name=f"gitops-{ver_slug}-{build_id}-stage-",
                 release_plan=f"{application}-stage",
                 snapshot_name=snap_name,
                 advisory_type=advisory_type,
@@ -201,7 +202,7 @@ def generate_release_yamls(dest_dir: Path, candidate_dir: Path, version: str,
             snap_name = yaml.load(cli_snap.read_text())["metadata"]["name"]
             write_release_yaml(
                 dest=dest_dir / "cli-stage-release.yaml",
-                generate_name=f"gitops-{version}-{build_id}-cli-stage-",
+                generate_name=f"gitops-{ver_slug}-{build_id}-cli-stage-",
                 release_plan=f"{application}-cli-stage",
                 snapshot_name=snap_name,
                 advisory_type=advisory_type,
@@ -213,7 +214,7 @@ def generate_release_yamls(dest_dir: Path, candidate_dir: Path, version: str,
             snap_name = yaml.load(chart_snap.read_text())["metadata"]["name"]
             write_release_yaml(
                 dest=dest_dir / "chart-stage-release.yaml",
-                generate_name=f"gitops-{version}-{build_id}-chart-stage-",
+                generate_name=f"gitops-{ver_slug}-{build_id}-chart-stage-",
                 release_plan=f"{application}-chart-stage",
                 snapshot_name=snap_name,
                 advisory_type=advisory_type,
