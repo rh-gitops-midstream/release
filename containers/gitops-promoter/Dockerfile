@@ -92,15 +92,35 @@ COPY sources/tini /src/tini
 ENV CFLAGS="-DPR_SET_CHILD_SUBREAPER=36 -DPR_GET_CHILD_SUBREAPER=37"
 RUN cmake . && make tini
 
+# Prepare the ubi9-micro root filesystem with the extra packages the runtime
+# image needs. This runs in the builder stage (which has dnf)
+RUN mkdir -p /mnt/rootfs
+COPY --from=registry.access.redhat.com/ubi9/ubi-micro:latest / /mnt/rootfs
+RUN dnf install \
+    --installroot /mnt/rootfs \
+    --releasever 9 \
+    --config=/etc/dnf/dnf.conf \
+    --noplugins \
+    --setopt=reposdir=/etc/yum.repos.d \
+    --setopt=varsdir=/etc/dnf/vars \
+    --setopt=cachedir=/tmp/dnf-cache \
+    --setopt install_weak_deps=0 \
+    --setopt tsflags=nodocs \
+    -y \
+    ca-certificates \
+    crypto-policies \
+    git-core &&\
+    rm -rf /mnt/rootfs/var/cache/* /mnt/rootfs/var/log/* /mnt/rootfs/tmp/*
+
 ##################################################################################################
 # Final Image Build
 #################################################################################################
-FROM registry.access.redhat.com/ubi9/ubi-minimal AS promoter-base
+FROM registry.access.redhat.com/ubi9/ubi-micro AS promoter-base
+
+# Copy the modified root filesystem over the clean ubi9-micro base
+COPY --from=tini-build /mnt/rootfs /
 
 WORKDIR /
-
-# Install dependencies
-RUN microdnf install -y git-core && microdnf clean all
 
 # Copy over artifacts from other build phases
 RUN mkdir /git

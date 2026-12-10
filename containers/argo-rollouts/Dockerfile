@@ -25,11 +25,11 @@ COPY sources/rollouts-plugin-trafficrouter-openshift/ /go/src/github.com/argopro
 WORKDIR /go/src/github.com/argoproj/rollouts-plugin-trafficrouter-openshift/
 
 ENV GOFLAGS="-mod=mod"
-ENV CGO_ENABLED=1
+ENV CGO_ENABLED=0
 ENV GOEXPERIMENT=strictfipsruntime
 
 # Perform the build
-RUN CGO_ENABLED=1 GOEXPERIMENT=strictfipsruntime go build -v -tags strictfipsruntime  -o ./dist/rollouts-plugin-trafficrouter-openshift .
+RUN CGO_ENABLED=0 GOEXPERIMENT=strictfipsruntime go build -v -tags strictfipsruntime,no_openssl  -o ./dist/rollouts-plugin-trafficrouter-openshift .
 
 ####################################################################################################
 # Argo Rollouts Build stage which performs the actual build of Argo Rollouts binaries
@@ -48,23 +48,43 @@ ENV CGO_ENABLED=1
 ENV GOEXPERIMENT=strictfipsruntime
 
 # Perform the build
-RUN CGO_ENABLED=1 GOEXPERIMENT=strictfipsruntime \
+RUN CGO_ENABLED=0 GOEXPERIMENT=strictfipsruntime \
 go build -v -ldflags "-X github.com/argoproj/argo-rollouts/utils/version.version=${CI_ARGO_ROLLOUTS_VERSION} \
   -X github.com/argoproj/argo-rollouts/utils/version.buildDate=$(date -u +'%Y-%m-%dT%H:%M:%SZ') \
   -X github.com/argoproj/argo-rollouts/utils/version.gitCommit=${CI_ARGO_ROLLOUTS_COMMIT} \
   -X github.com/argoproj/argo-rollouts/utils/version.gitTreeState=clean \
   -X github.com/argoproj/argo-rollouts/utils/version.gitTag=${CI_ARGO_ROLLOUTS_VERSION}" \
-  -tags strictfipsruntime -o ./dist/rollouts-controller ./cmd/rollouts-controller
+  -tags strictfipsruntime,no_openssl -o ./dist/rollouts-controller ./cmd/rollouts-controller
 
 # build git-lfs
 COPY sources/git-lfs/ /go/src/github.com/argoproj/git-lfs
 WORKDIR /go/src/github.com/argoproj/git-lfs/
 RUN ls -lha
 ARG CI_GIT_LFS_COMMIT
-RUN GOEXPERIMENT=strictfipsruntime CGO_ENABLED=1 \
+RUN GOEXPERIMENT=strictfipsruntime CGO_ENABLED=0 \
  go build -ldflags="-w -s -X 'github.com/git-lfs/git-lfs/v3/config.Vendor=Red Hat Inc' \
  -X github.com/git-lfs/git-lfs/v3/config.GitCommit=${CI_GIT_LFS_COMMIT}" \
- -gcflags="" -tags strictfipsruntime -trimpath  -o ./bin/git-lfs ./git-lfs.go
+ -gcflags="" -tags strictfipsruntime,no_openssl -trimpath  -o ./bin/git-lfs ./git-lfs.go
+
+# Prepare the ubi9-micro root filesystem with the extra packages the runtime
+# image needs. This runs in the builder stage (which has dnf)
+RUN mkdir -p /mnt/rootfs
+COPY --from=registry.access.redhat.com/ubi9/ubi-micro:latest / /mnt/rootfs
+RUN dnf install \
+    --installroot /mnt/rootfs \
+    --releasever 9 \
+    --config=/etc/dnf/dnf.conf \
+    --noplugins \
+    --setopt=reposdir=/etc/yum.repos.d \
+    --setopt=varsdir=/etc/dnf/vars \
+    --setopt=cachedir=/tmp/dnf-cache \
+    --setopt install_weak_deps=0 \
+    --setopt tsflags=nodocs \
+    -y \
+    shadow-utils \
+    openssh-clients \
+    && \
+    rm -rf /mnt/rootfs/var/cache/* /mnt/rootfs/var/log/* /mnt/rootfs/tmp/*
 
 ####################################################################################################
 # Final image
@@ -72,10 +92,12 @@ RUN GOEXPERIMENT=strictfipsruntime CGO_ENABLED=1 \
 ####################################################################################################
 # Argo Rollouts Base - used as the base for both the release and dev argo rollouts images
 ####################################################################################################
-FROM registry.access.redhat.com/ubi9/ubi-minimal AS argo-rollouts-base
+FROM registry.access.redhat.com/ubi9/ubi-micro AS argo-rollouts-base
 
 USER root
-RUN microdnf install shadow-utils openssh-clients -y
+
+# Copy the modified root filesystem over the clean ubi9-micro base
+COPY --from=argo-rollouts-build /mnt/rootfs /
 
 RUN groupadd -g 999 argo-rollouts && \
     useradd -l -r -u 999 -g argo-rollouts argo-rollouts && \
