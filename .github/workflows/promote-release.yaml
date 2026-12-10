@@ -173,3 +173,14 @@ jobs:
           title: ${{ steps.pr_meta.outputs.title }}
           body: ${{ steps.pr_meta.outputs.body }}
           add-paths: ${{ steps.pr_meta.outputs.add_path }}
+
+      - name: Verify PR was created
+        run: |
+          PR_NUMBER="${{ steps.create_pr.outputs.pull-request-number }}"
+          PR_URL="${{ steps.create_pr.outputs.pull-request-url }}"
+          if [[ -z "$PR_NUMBER" ]]; then
+            echo "[error] No PR was created — no changes detected in ${{ steps.pr_meta.outputs.add_path }}"
+            echo "        Check whether the release files already exist with identical content."
+            exit 1
+          fi
+          echo "PR created: $PR_URL"
