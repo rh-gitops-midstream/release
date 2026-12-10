@@ -14,6 +14,16 @@ on:
         description: 'Build candidate tag (e.g. v1.22.5-1)'
         required: true
         type: string
+      ADVISORY_TYPE:
+        description: 'Override advisory type (leave blank to use auto-detected RHEA/RHBA)'
+        required: false
+        default: ''
+        type: choice
+        options:
+          - ''
+          - RHSA
+          - RHEA
+          - RHBA
 
 permissions: {}
 
@@ -70,6 +80,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Configure Konflux cluster access
+        if: inputs.TARGET == 'staging'
         env:
           KONFLUX_URL: ${{ secrets.KONFLUX_URL }}
           KONFLUX_TOKEN: ${{ secrets.KONFLUX_TOKEN }}
@@ -84,7 +95,10 @@ jobs:
 
       - name: Promote to staging
         if: inputs.TARGET == 'staging'
-        run: python3 hack/promote-release.py staging --candidate "${{ inputs.CANDIDATE }}"
+        run: |
+          ARGS=(staging --candidate "${{ inputs.CANDIDATE }}")
+          [[ -n "${{ inputs.ADVISORY_TYPE }}" ]] && ARGS+=(--advisory-type "${{ inputs.ADVISORY_TYPE }}")
+          python3 hack/promote-release.py "${ARGS[@]}"
 
       - name: Promote to production
         if: inputs.TARGET == 'production'
@@ -101,11 +115,11 @@ jobs:
           if [[ "$TARGET" == "staging" ]]; then
             TITLE="chore(release): promote ${CANDIDATE} to staging [${VERSION}]"
             ADD_PATH="releases/${VERSION}/staging/"
-            BODY="Copies release CRs from candidate \`${CANDIDATE}\` into \`releases/${VERSION}/staging/\` and applies them to the Konflux staging release plan."
+            BODY="Snapshots for \`${CANDIDATE}\` have passed integration tests. Merging this PR will automatically apply the staging release CRs to the Konflux cluster."
           else
             TITLE="chore(release): promote to production [${VERSION}]"
             ADD_PATH="releases/${VERSION}/production/"
-            BODY="Copies release CRs from staging into \`releases/${VERSION}/production/\` and applies them to the Konflux production release plan."
+            BODY="Copies release CRs from staging into \`releases/${VERSION}/production/\`. Merging this PR will automatically apply the production release CRs to the Konflux cluster."
           fi
 
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
