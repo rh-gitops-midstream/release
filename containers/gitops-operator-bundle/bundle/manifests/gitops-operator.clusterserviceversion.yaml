@@ -189,7 +189,7 @@ metadata:
       ]
     capabilities: Deep Insights
     console.openshift.io/plugins: '["gitops-plugin"]'
-    containerImage: registry.redhat.io/openshift-gitops-1/gitops-rhel9-operator@sha256:275ebef6a3e1c9f7a28824ed66994a30a0d802ee73fba11dd40a033174cec884
+    containerImage: registry.redhat.io/openshift-gitops-1/gitops-rhel9-operator@sha256:67b00f05ffe52f51b67eb647ade88225f93447d73c25db732e5e08ed19d138ed
     createdAt: "2026-11-13T23:34:20Z"
     description: Enables teams to adopt GitOps principles for managing cluster configurations and application delivery across hybrid multi-cluster Kubernetes environments.
     features.operators.openshift.io/disconnected: "true"
@@ -208,7 +208,7 @@ metadata:
     support: Red Hat
     operators.openshift.io/valid-subscription: '["OpenShift Container Platform", "OpenShift Platform Plus"]'
     operators.operatorframework.io/internal-objects: '["gitopsservices.pipelines.openshift.io"]'
-    operators.openshift.io/must-gather-image: registry.redhat.io/openshift-gitops-1/must-gather-rhel9@sha256:10024afa18b53598d38387c1cce0faecd9ca54d8e5746fa4be0a5413063d62b5
+    operators.openshift.io/must-gather-image: registry.redhat.io/openshift-gitops-1/must-gather-rhel9@sha256:7e4d01be27634ec6e417a831e7a1a5d5efa565e4a307e233e6c06efb6034fd5b
     features.operators.openshift.io/cnf: 'false'
     features.operators.openshift.io/cni: 'false'
     features.operators.openshift.io/csi: 'false'
@@ -961,19 +961,19 @@ spec:
                       - name: ENABLE_CONVERSION_WEBHOOK
                         value: 'true'
                       - name: RELATED_IMAGE_ARGOCD_DEX_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/dex-rhel9@sha256:e7ee880cdad12b882760c073c72ed4ccdfdd665742b041145aa388cb32f851ca
+                        value: registry.redhat.io/openshift-gitops-1/dex-rhel9@sha256:b4d1ed52e93a6c57ac608e7bfece347138a1d7bc0ae3cfbc5b0d410d93ec86a1
                       - name: ARGOCD_DEX_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/dex-rhel9@sha256:e7ee880cdad12b882760c073c72ed4ccdfdd665742b041145aa388cb32f851ca
+                        value: registry.redhat.io/openshift-gitops-1/dex-rhel9@sha256:b4d1ed52e93a6c57ac608e7bfece347138a1d7bc0ae3cfbc5b0d410d93ec86a1
                       - name: RELATED_IMAGE_BACKEND_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/gitops-rhel9@sha256:943a4f93639c4792d4c8e49ad02a805f6a790931f29349cd3f94198b8b9620ed
+                        value: registry.redhat.io/openshift-gitops-1/gitops-rhel9@sha256:19a3a4d559a821cca8231a36b07193c34e61ef7e5d9346d28e64fe586f20746c
                       - name: BACKEND_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/gitops-rhel9@sha256:943a4f93639c4792d4c8e49ad02a805f6a790931f29349cd3f94198b8b9620ed
+                        value: registry.redhat.io/openshift-gitops-1/gitops-rhel9@sha256:19a3a4d559a821cca8231a36b07193c34e61ef7e5d9346d28e64fe586f20746c
                       - name: RELATED_IMAGE_ARGOCD_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/argocd-rhel9@sha256:af2668ea88569a94dc1e47584e1ba673d3c8babb2c63f99970d580390f657bc0
+                        value: registry.redhat.io/openshift-gitops-1/argocd-rhel9@sha256:04c62f7dfe2e4ea872ad708629c3e0387b417776002600ae526c3820bd0c1630
                       - name: ARGOCD_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/argocd-rhel9@sha256:af2668ea88569a94dc1e47584e1ba673d3c8babb2c63f99970d580390f657bc0
+                        value: registry.redhat.io/openshift-gitops-1/argocd-rhel9@sha256:04c62f7dfe2e4ea872ad708629c3e0387b417776002600ae526c3820bd0c1630
                       - name: ARGOCD_REPOSERVER_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/argocd-rhel9@sha256:af2668ea88569a94dc1e47584e1ba673d3c8babb2c63f99970d580390f657bc0
+                        value: registry.redhat.io/openshift-gitops-1/argocd-rhel9@sha256:04c62f7dfe2e4ea872ad708629c3e0387b417776002600ae526c3820bd0c1630
                       - name: RELATED_IMAGE_ARGOCD_REDIS_IMAGE
                         value: registry.redhat.io/rhel9/redis-7@sha256:6073e62eaf84ecf80d149ae3228ab00aba5f4425004f4b81f1cd19e47bd906e3
                       - name: ARGOCD_REDIS_IMAGE
@@ -985,48 +985,48 @@ spec:
                       - name: ARGOCD_REDIS_HA_PROXY_IMAGE
                         value: registry.redhat.io/openshift5/ose-haproxy-router-rhel9@sha256:fec0551132651e38098c15911af56a763098857668dd9bf24e7171066b0aac28
                       - name: RELATED_IMAGE_GITOPS_CONSOLE_PLUGIN_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/console-plugin-rhel9@sha256:9d516d5ac970838cdab8aaa19c4d40830d30b2e0aa726c7801079b5473634623
+                        value: registry.redhat.io/openshift-gitops-1/console-plugin-rhel9@sha256:3e3aab96fd5723a5fdac0e4280f4d4a62b8383fb880767d2774fea55317202c2
                       - name: GITOPS_CONSOLE_PLUGIN_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/console-plugin-rhel9@sha256:9d516d5ac970838cdab8aaa19c4d40830d30b2e0aa726c7801079b5473634623
+                        value: registry.redhat.io/openshift-gitops-1/console-plugin-rhel9@sha256:3e3aab96fd5723a5fdac0e4280f4d4a62b8383fb880767d2774fea55317202c2
                       - name: RELATED_IMAGE_GITOPS_CONSOLE_PLUGIN_IMAGE_PF5
-                        value: registry.redhat.io/openshift-gitops-1/console-plugin-4-18-rhel9@sha256:0146950e35eae0a7b7f2726d36738892f4b803e3fe50febe9bbdd0b1b9e50265
+                        value: registry.redhat.io/openshift-gitops-1/console-plugin-4-18-rhel9@sha256:35f206ccff7f5a1652aedb341d5827220ba42053a15cdff914def21c357c9c3d
                       - name: GITOPS_CONSOLE_PLUGIN_IMAGE_PF5
-                        value: registry.redhat.io/openshift-gitops-1/console-plugin-4-18-rhel9@sha256:0146950e35eae0a7b7f2726d36738892f4b803e3fe50febe9bbdd0b1b9e50265
+                        value: registry.redhat.io/openshift-gitops-1/console-plugin-4-18-rhel9@sha256:35f206ccff7f5a1652aedb341d5827220ba42053a15cdff914def21c357c9c3d
                       - name: RELATED_IMAGE_ARGOCD_ROLLOUTS_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/argocd-extensions-rhel9@sha256:c7d51fb3e27198e034cc277defa3eba83001f11bc1c9a75a0cb7a4aa66653769
+                        value: registry.redhat.io/openshift-gitops-1/argocd-extensions-rhel9@sha256:cd94e65129e316f6bfc65c357d5f004ee8090da823f8633db766f55dec0fd905
                       - name: ROLLOUTS_EXTENSION_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/argocd-extensions-rhel9@sha256:c7d51fb3e27198e034cc277defa3eba83001f11bc1c9a75a0cb7a4aa66653769
+                        value: registry.redhat.io/openshift-gitops-1/argocd-extensions-rhel9@sha256:cd94e65129e316f6bfc65c357d5f004ee8090da823f8633db766f55dec0fd905
                       - name: RELATED_IMAGE_ARGO_ROLLOUTS_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/argo-rollouts-rhel9@sha256:655a6ba40d0e7aecf46b734a36f0a14d936a12928d82c33bac9306812d399394
+                        value: registry.redhat.io/openshift-gitops-1/argo-rollouts-rhel9@sha256:2c9605edd905b1bb840011b14bb9a641dfcaee750f4fab76e45cab4c315876b5
                       - name: ARGO_ROLLOUTS_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/argo-rollouts-rhel9@sha256:655a6ba40d0e7aecf46b734a36f0a14d936a12928d82c33bac9306812d399394
+                        value: registry.redhat.io/openshift-gitops-1/argo-rollouts-rhel9@sha256:2c9605edd905b1bb840011b14bb9a641dfcaee750f4fab76e45cab4c315876b5
                       - name: RELATED_IMAGE_MUST_GATHER_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/must-gather-rhel9@sha256:10024afa18b53598d38387c1cce0faecd9ca54d8e5746fa4be0a5413063d62b5
+                        value: registry.redhat.io/openshift-gitops-1/must-gather-rhel9@sha256:7e4d01be27634ec6e417a831e7a1a5d5efa565e4a307e233e6c06efb6034fd5b
                       - name: ARGOCD_PRINCIPAL_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/argocd-agent-rhel9@sha256:8ec863c3d335c702f9e01ac2677abdf4fc5a94b9fd059a828a8fd8af152b1190
+                        value: registry.redhat.io/openshift-gitops-1/argocd-agent-rhel9@sha256:8d06ad27358ad0f7804054abe6762f1627bb5c6b7edd2ec5336a6d9a9c07f937
                       - name: RELATED_IMAGE_ARGOCD_PRINCIPAL_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/argocd-agent-rhel9@sha256:8ec863c3d335c702f9e01ac2677abdf4fc5a94b9fd059a828a8fd8af152b1190
+                        value: registry.redhat.io/openshift-gitops-1/argocd-agent-rhel9@sha256:8d06ad27358ad0f7804054abe6762f1627bb5c6b7edd2ec5336a6d9a9c07f937
                       - name: ARGOCD_AGENT_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/argocd-agent-rhel9@sha256:8ec863c3d335c702f9e01ac2677abdf4fc5a94b9fd059a828a8fd8af152b1190
+                        value: registry.redhat.io/openshift-gitops-1/argocd-agent-rhel9@sha256:8d06ad27358ad0f7804054abe6762f1627bb5c6b7edd2ec5336a6d9a9c07f937
                       - name: RELATED_IMAGE_ARGOCD_AGENT_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/argocd-agent-rhel9@sha256:8ec863c3d335c702f9e01ac2677abdf4fc5a94b9fd059a828a8fd8af152b1190
+                        value: registry.redhat.io/openshift-gitops-1/argocd-agent-rhel9@sha256:8d06ad27358ad0f7804054abe6762f1627bb5c6b7edd2ec5336a6d9a9c07f937
                       - name: ARGOCD_IMAGE_UPDATER_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/argocd-image-updater-rhel9@sha256:71e4c5a6c3ae7d23f1b98823016a9f54ca7d7155c1cd6f693804feb2b120cef3
+                        value: registry.redhat.io/openshift-gitops-1/argocd-image-updater-rhel9@sha256:b1fbe550f3d6df76bd052b4fc11fc117dcf84a455764c952d93c5375104c39d6
                       - name: RELATED_IMAGE_ARGOCD_IMAGE_UPDATER_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/argocd-image-updater-rhel9@sha256:71e4c5a6c3ae7d23f1b98823016a9f54ca7d7155c1cd6f693804feb2b120cef3
+                        value: registry.redhat.io/openshift-gitops-1/argocd-image-updater-rhel9@sha256:b1fbe550f3d6df76bd052b4fc11fc117dcf84a455764c952d93c5375104c39d6
                       - name: RELATED_IMAGE_PROMOTER_EXTENSION_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/argocd-promoter-extension-rhel9@sha256:8379fa9633482368d98465a1b3b84105263bae274186838bdb5e0c1db0363474
+                        value: registry.redhat.io/openshift-gitops-1/argocd-promoter-extension-rhel9@sha256:56bf71d4c50fd38baf372268d5c006668d8bc18f51c1505efd31d7b15f267f7c
                       - name: PROMOTER_EXTENSION_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/argocd-promoter-extension-rhel9@sha256:8379fa9633482368d98465a1b3b84105263bae274186838bdb5e0c1db0363474
+                        value: registry.redhat.io/openshift-gitops-1/argocd-promoter-extension-rhel9@sha256:56bf71d4c50fd38baf372268d5c006668d8bc18f51c1505efd31d7b15f267f7c
                       - name: RELATED_IMAGE_GITOPS_PROMOTER_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/gitops-promoter-rhel9@sha256:fc40912953d7b034c358a252dc13770c72ad3d7a49541340aa5434c3b146c406
+                        value: registry.redhat.io/openshift-gitops-1/gitops-promoter-rhel9@sha256:5b1b40a6bcbc5511def75db9ce587397065af013a6833ede563510812eff469d
                       - name: GITOPS_PROMOTER_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/gitops-promoter-rhel9@sha256:fc40912953d7b034c358a252dc13770c72ad3d7a49541340aa5434c3b146c406
+                        value: registry.redhat.io/openshift-gitops-1/gitops-promoter-rhel9@sha256:5b1b40a6bcbc5511def75db9ce587397065af013a6833ede563510812eff469d
                       - name: GITOPS_AI_CONTROLLER_IMAGE
-                        value: registry.redhat.io/openshift-gitops-1/gitops-ai-controller-rhel9@sha256:ec390615824892b2b7add72c6efab56aa605195c161962bee3ef66f56dd8f393
+                        value: registry.redhat.io/openshift-gitops-1/gitops-ai-controller-rhel9@sha256:5ab5a71a84d8890358755431169a40d9833b7a5698608b32f3bcf6e0fd0b1801
                       - name: GITOPS_AI_SKILLS_IMAGE
                         value: registry.redhat.io/openshift-layered-ai/skills:latest
-                    image: registry.redhat.io/openshift-gitops-1/gitops-rhel9-operator@sha256:275ebef6a3e1c9f7a28824ed66994a30a0d802ee73fba11dd40a033174cec884
+                    image: registry.redhat.io/openshift-gitops-1/gitops-rhel9-operator@sha256:67b00f05ffe52f51b67eb647ade88225f93447d73c25db732e5e08ed19d138ed
                     livenessProbe:
                       httpGet:
                         path: /healthz
@@ -1125,7 +1125,7 @@ spec:
   maturity: GA
   provider:
     name: Red Hat Inc
-  replaces: "openshift-gitops-operator.v1.22.5"
+  replaces: "openshift-gitops-operator.v1.22.6"
   version: 1.23.0
   webhookdefinitions:
     - admissionReviewVersions:
@@ -1142,34 +1142,34 @@ spec:
       webhookPath: /convert
   relatedImages:
     - name: manager
-      image: registry.redhat.io/openshift-gitops-1/gitops-rhel9-operator@sha256:275ebef6a3e1c9f7a28824ed66994a30a0d802ee73fba11dd40a033174cec884
+      image: registry.redhat.io/openshift-gitops-1/gitops-rhel9-operator@sha256:67b00f05ffe52f51b67eb647ade88225f93447d73c25db732e5e08ed19d138ed
     - name: argocd_dex_image
-      image: registry.redhat.io/openshift-gitops-1/dex-rhel9@sha256:e7ee880cdad12b882760c073c72ed4ccdfdd665742b041145aa388cb32f851ca
+      image: registry.redhat.io/openshift-gitops-1/dex-rhel9@sha256:b4d1ed52e93a6c57ac608e7bfece347138a1d7bc0ae3cfbc5b0d410d93ec86a1
     - name: backend_image
-      image: registry.redhat.io/openshift-gitops-1/gitops-rhel9@sha256:943a4f93639c4792d4c8e49ad02a805f6a790931f29349cd3f94198b8b9620ed
+      image: registry.redhat.io/openshift-gitops-1/gitops-rhel9@sha256:19a3a4d559a821cca8231a36b07193c34e61ef7e5d9346d28e64fe586f20746c
     - name: argocd_image
-      image: registry.redhat.io/openshift-gitops-1/argocd-rhel9@sha256:af2668ea88569a94dc1e47584e1ba673d3c8babb2c63f99970d580390f657bc0
+      image: registry.redhat.io/openshift-gitops-1/argocd-rhel9@sha256:04c62f7dfe2e4ea872ad708629c3e0387b417776002600ae526c3820bd0c1630
     - name: argocd_redis_image
       image: registry.redhat.io/rhel9/redis-7@sha256:6073e62eaf84ecf80d149ae3228ab00aba5f4425004f4b81f1cd19e47bd906e3
     - name: argocd_redis_ha_proxy_image
       image: registry.redhat.io/openshift5/ose-haproxy-router-rhel9@sha256:fec0551132651e38098c15911af56a763098857668dd9bf24e7171066b0aac28
     - name: gitops_console_plugin_image
-      image: registry.redhat.io/openshift-gitops-1/console-plugin-rhel9@sha256:9d516d5ac970838cdab8aaa19c4d40830d30b2e0aa726c7801079b5473634623
+      image: registry.redhat.io/openshift-gitops-1/console-plugin-rhel9@sha256:3e3aab96fd5723a5fdac0e4280f4d4a62b8383fb880767d2774fea55317202c2
     - name: gitops_console_plugin_image_pf5
-      image: registry.redhat.io/openshift-gitops-1/console-plugin-4-18-rhel9@sha256:0146950e35eae0a7b7f2726d36738892f4b803e3fe50febe9bbdd0b1b9e50265
+      image: registry.redhat.io/openshift-gitops-1/console-plugin-4-18-rhel9@sha256:35f206ccff7f5a1652aedb341d5827220ba42053a15cdff914def21c357c9c3d
     - name: rollouts_extension_image
-      image: registry.redhat.io/openshift-gitops-1/argocd-extensions-rhel9@sha256:c7d51fb3e27198e034cc277defa3eba83001f11bc1c9a75a0cb7a4aa66653769
+      image: registry.redhat.io/openshift-gitops-1/argocd-extensions-rhel9@sha256:cd94e65129e316f6bfc65c357d5f004ee8090da823f8633db766f55dec0fd905
     - name: argo_rollouts_image
-      image: registry.redhat.io/openshift-gitops-1/argo-rollouts-rhel9@sha256:655a6ba40d0e7aecf46b734a36f0a14d936a12928d82c33bac9306812d399394
+      image: registry.redhat.io/openshift-gitops-1/argo-rollouts-rhel9@sha256:2c9605edd905b1bb840011b14bb9a641dfcaee750f4fab76e45cab4c315876b5
     - name: must_gather_image
-      image: registry.redhat.io/openshift-gitops-1/must-gather-rhel9@sha256:10024afa18b53598d38387c1cce0faecd9ca54d8e5746fa4be0a5413063d62b5
+      image: registry.redhat.io/openshift-gitops-1/must-gather-rhel9@sha256:7e4d01be27634ec6e417a831e7a1a5d5efa565e4a307e233e6c06efb6034fd5b
     - name: argocd_principal_image
-      image: registry.redhat.io/openshift-gitops-1/argocd-agent-rhel9@sha256:8ec863c3d335c702f9e01ac2677abdf4fc5a94b9fd059a828a8fd8af152b1190
+      image: registry.redhat.io/openshift-gitops-1/argocd-agent-rhel9@sha256:8d06ad27358ad0f7804054abe6762f1627bb5c6b7edd2ec5336a6d9a9c07f937
     - name: argocd_agent_image
-      image: registry.redhat.io/openshift-gitops-1/argocd-agent-rhel9@sha256:8ec863c3d335c702f9e01ac2677abdf4fc5a94b9fd059a828a8fd8af152b1190
+      image: registry.redhat.io/openshift-gitops-1/argocd-agent-rhel9@sha256:8d06ad27358ad0f7804054abe6762f1627bb5c6b7edd2ec5336a6d9a9c07f937
     - name: argocd_image_updater_image
-      image: registry.redhat.io/openshift-gitops-1/argocd-image-updater-rhel9@sha256:71e4c5a6c3ae7d23f1b98823016a9f54ca7d7155c1cd6f693804feb2b120cef3
+      image: registry.redhat.io/openshift-gitops-1/argocd-image-updater-rhel9@sha256:b1fbe550f3d6df76bd052b4fc11fc117dcf84a455764c952d93c5375104c39d6
     - name: promoter_extension_image
-      image: registry.redhat.io/openshift-gitops-1/argocd-promoter-extension-rhel9@sha256:8379fa9633482368d98465a1b3b84105263bae274186838bdb5e0c1db0363474
+      image: registry.redhat.io/openshift-gitops-1/argocd-promoter-extension-rhel9@sha256:56bf71d4c50fd38baf372268d5c006668d8bc18f51c1505efd31d7b15f267f7c
     - name: gitops_promoter_image
-      image: registry.redhat.io/openshift-gitops-1/gitops-promoter-rhel9@sha256:fc40912953d7b034c358a252dc13770c72ad3d7a49541340aa5434c3b146c406
+      image: registry.redhat.io/openshift-gitops-1/gitops-promoter-rhel9@sha256:5b1b40a6bcbc5511def75db9ce587397065af013a6833ede563510812eff469d
