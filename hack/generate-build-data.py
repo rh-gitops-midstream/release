@@ -17,7 +17,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from ruamel.yaml import YAML, CommentedMap
+from ruamel.yaml import YAML
 
 yaml = YAML()
 yaml.preserve_quotes = True
@@ -49,33 +49,44 @@ _SNAPSHOT_RUNTIME_FIELDS = {
 
 
 def clean_snapshot(snap_data):
-    """Strip cluster-managed runtime fields so the snapshot can be re-applied cleanly."""
+    """Strip cluster-managed runtime fields, annotations, and labels."""
     meta = snap_data.get("metadata") or {}
     for field in _SNAPSHOT_RUNTIME_FIELDS:
         meta.pop(field, None)
+    meta.pop("annotations", None)
+    meta.pop("labels", None)
     snap_data.pop("status", None)
     return snap_data
 
 
-def write_release_yaml(dest, generate_name, release_plan, snapshot_name):
-    """Write a Release CR YAML file."""
-    release = CommentedMap()
-    release["apiVersion"] = "appstudio.redhat.com/v1alpha1"
-    release["kind"] = "Release"
-    meta = CommentedMap()
-    meta["generateName"] = generate_name
-    meta["namespace"] = "rh-openshift-gitops-tenant"
-    release["metadata"] = meta
-    spec = CommentedMap()
-    spec["gracePeriodDays"] = 30
-    spec["releasePlan"] = release_plan
-    spec["snapshot"] = snapshot_name
-    release["spec"] = spec
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    buf = io.StringIO()
-    yaml.dump(release, buf)
-    dest.write_text(buf.getvalue())
-    print(f"Written: {dest}")
+def make_snapshot_name(build, snapshot_type=""):
+    """Return a predictable snapshot name: gitops-x.y.z-snapshot."""
+    build_ver = build.lstrip("v")
+    if snapshot_type:
+        return f"gitops-{build_ver}-{snapshot_type}-snapshot"
+    return f"gitops-{build_ver}-snapshot"
+
+
+def get_component_type(component):
+    """Classify a component as 'cli', 'chart', 'bundle', or 'container' using dockerfileUrl."""
+    dockerfile_url = (component.get("source") or {}).get("git", {}).get("dockerfileUrl", "")
+    name = component.get("name", "")
+    if dockerfile_url.startswith("clis/"):
+        return "cli"
+    if not dockerfile_url and "chart" in name:
+        return "chart"
+    if "bundle" in name:
+        return "bundle"
+    return "container"
+
+
+def filter_components(snap_data, exclude_types):
+    """Remove components whose type is in exclude_types from spec.components."""
+    components = (snap_data.get("spec") or {}).get("components") or []
+    snap_data["spec"]["components"] = [
+        c for c in components if get_component_type(c) not in exclude_types
+    ]
+
 
 
 def find_latest_candidate(candidates_dir, exclude=""):
@@ -172,8 +183,6 @@ def main():
     candidates_dir = Path(f"releases/{version}/candidates")
     build_dir = candidates_dir / build
 
-    build_id = build.rsplit("-", 1)[-1]  # "1" from "v1.22.5-1"
-
     # ── Write COMMIT, BUILD, config.yaml, and optional bundle SNAPSHOT ───────
     if commit_sha:
         build_dir.mkdir(parents=True, exist_ok=True)
@@ -187,47 +196,43 @@ def main():
     snapshot_file_src = Path(args.snapshot_file.strip()) if args.snapshot_file.strip() else None
     snapshot = ""
     if snapshot_file_src and snapshot_file_src.exists():
-        snap_data = yaml.load(snapshot_file_src.read_text())
-        clean_snapshot(snap_data)
-        snapshot = (snap_data.get("metadata") or {}).get("name", "")
-        buf = io.StringIO()
-        yaml.dump(snap_data, buf)
-        snap_text = buf.getvalue()
+        raw_snap_text = snapshot_file_src.read_text()
         build_dir.mkdir(parents=True, exist_ok=True)
-        for dest_name in ("bundle-snapshot.yaml", "cli-snapshot.yaml"):
-            dest = build_dir / dest_name
-            dest.write_text(snap_text)
-            print(f"Written: {dest}")
 
-        if snapshot and application:
-            for plan_suffix in ("stage", "prod"):
-                write_release_yaml(
-                    dest=build_dir / f"bundle-{plan_suffix}-release.yaml",
-                    generate_name=f"gitops-{version}-{build_id}-{plan_suffix}-",
-                    release_plan=f"{application}-{plan_suffix}",
-                    snapshot_name=snapshot,
-                )
+        # Bundle snapshot: containers + bundle only (drop CLI and chart)
+        bundle_snap = yaml.load(raw_snap_text)
+        clean_snapshot(bundle_snap)
+        bundle_snap["metadata"]["name"] = make_snapshot_name(build)
+        filter_components(bundle_snap, {"cli", "chart"})
+        snapshot = bundle_snap["metadata"]["name"]
+        buf = io.StringIO()
+        yaml.dump(bundle_snap, buf)
+        (build_dir / "bundle-snapshot.yaml").write_text(buf.getvalue())
+        print(f"Written: {build_dir / 'bundle-snapshot.yaml'}")
+
+        # CLI snapshot: CLI only (drop containers, chart, and bundle)
+        cli_snap = yaml.load(raw_snap_text)
+        clean_snapshot(cli_snap)
+        cli_snap["metadata"]["name"] = make_snapshot_name(build, "cli")
+        filter_components(cli_snap, {"container", "chart", "bundle"})
+        buf = io.StringIO()
+        yaml.dump(cli_snap, buf)
+        (build_dir / "cli-snapshot.yaml").write_text(buf.getvalue())
+        print(f"Written: {build_dir / 'cli-snapshot.yaml'}")
 
     # ── Write optional chart SNAPSHOT and chart release files ────────────────
     chart_snapshot_file_src = Path(args.chart_snapshot_file.strip()) if args.chart_snapshot_file.strip() else None
     if chart_snapshot_file_src and chart_snapshot_file_src.exists():
-        snap_data = yaml.load(chart_snapshot_file_src.read_text())
-        clean_snapshot(snap_data)
-        chart_snapshot = (snap_data.get("metadata") or {}).get("name", "")
+        chart_snap = yaml.load(chart_snapshot_file_src.read_text())
+        clean_snapshot(chart_snap)
+        chart_snap["metadata"]["name"] = make_snapshot_name(build, "chart")
+        filter_components(chart_snap, {"container", "cli", "bundle"})
+        chart_snapshot = chart_snap["metadata"]["name"]
         buf = io.StringIO()
-        yaml.dump(snap_data, buf)
+        yaml.dump(chart_snap, buf)
         build_dir.mkdir(parents=True, exist_ok=True)
         (build_dir / "chart-snapshot.yaml").write_text(buf.getvalue())
         print(f"Written: {build_dir / 'chart-snapshot.yaml'}")
-
-        if chart_snapshot and application:
-            for plan_suffix in ("stage", "prod"):
-                write_release_yaml(
-                    dest=build_dir / f"chart-{plan_suffix}-release.yaml",
-                    generate_name=f"gitops-{version}-{build_id}-chart-{plan_suffix}-",
-                    release_plan=f"{application}-chart-{plan_suffix}",
-                    snapshot_name=chart_snapshot,
-                )
 
     if not commit_sha:
         return
