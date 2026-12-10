@@ -69,7 +69,9 @@ def make_snapshot_name(build, snapshot_type=""):
 
 def get_component_type(component):
     """Classify a component as 'cli', 'chart', 'bundle', or 'container' using dockerfileUrl."""
-    dockerfile_url = (component.get("source") or {}).get("git", {}).get("dockerfileUrl", "")
+    source = component.get("source") or {}
+    git = source.get("git") or {}
+    dockerfile_url = git.get("dockerfileUrl") or source.get("dockerfileUrl", "")
     name = component.get("name", "")
     if dockerfile_url.startswith("clis/"):
         return "cli"
