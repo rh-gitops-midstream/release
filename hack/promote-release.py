@@ -40,6 +40,12 @@ def read_version() -> str:
 
 SNAPSHOT_RESOURCE = "snapshots.appstudio.redhat.com"
 
+COMPONENT_SNAPSHOTS = {
+    "containers": "bundle-snapshot.yaml",
+    "cli":        "cli-snapshot.yaml",
+    "chart":      "chart-snapshot.yaml",
+}
+
 
 def kubectl(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["kubectl", *args], check=True, text=True)
@@ -99,15 +105,26 @@ def wait_for_snapshots(snapshot_names: list[str]) -> None:
             time.sleep(POLL_INTERVAL)
 
 
-def apply_snapshots(candidate_dir: Path) -> list[str]:
-    snapshot_files = sorted(candidate_dir.glob("*-snapshot.yaml"))
+def apply_snapshots(candidate_dir: Path, components: set) -> list[str]:
+    snapshot_files = []
+    for component in ("containers", "cli", "chart"):  # deterministic order
+        if component not in components:
+            continue
+        filename = COMPONENT_SNAPSHOTS[component]
+        path = candidate_dir / filename
+        if not path.exists():
+            print(f"[warn] {filename} not found in {candidate_dir}, skipping.", file=sys.stderr)
+            continue
+        snapshot_files.append(path)
+
     if not snapshot_files:
-        print(f"[error] No *-snapshot.yaml files found in {candidate_dir}.", file=sys.stderr)
+        print(f"[error] No snapshot files found for components {sorted(components)} in {candidate_dir}.",
+              file=sys.stderr)
         sys.exit(1)
 
     names = []
     for f in snapshot_files:
-        print(f"Applying snapshot: {f}")
+        print(f"Applying snapshot: {f}", flush=True)
         kubectl("apply", "-f", str(f))
         snap = yaml.load(f.read_text())
         name = snap.get("metadata", {}).get("name", "")
@@ -115,7 +132,7 @@ def apply_snapshots(candidate_dir: Path) -> list[str]:
             print(f"[error] metadata.name not found in {f}.", file=sys.stderr)
             sys.exit(1)
         names.append(name)
-        print(f"  → snapshot name: {name}")
+        print(f"  → snapshot name: {name}", flush=True)
     return names
 
 
@@ -244,14 +261,14 @@ def cmd_staging(candidate: str, advisory_type: str = "",
     print(f"==> Staging promotion: version={version} candidate={candidate} "
           f"advisory={advisory} components={sorted(components)}")
 
-    snapshot_names = apply_snapshots(candidate_dir)
+    snapshot_names = apply_snapshots(candidate_dir, components)
 
-    print(f"\n==> Monitoring {len(snapshot_names)} snapshot(s)...")
+    print(f"\n==> Monitoring {len(snapshot_names)} snapshot(s)...", flush=True)
     wait_for_snapshots(snapshot_names)
 
     staging_dir = Path(f"releases/{version}/staging")
 
-    print(f"\n==> All snapshots passed. Generating release CRs in staging...")
+    print(f"\n==> All snapshots passed. Generating release CRs in staging...", flush=True)
     generate_release_yamls(staging_dir, candidate_dir, version, candidate, application, advisory, components)
 
     print("\n==> Staging promotion complete. Open a PR with the staging/ files; they will be applied to the cluster on merge.")
