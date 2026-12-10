@@ -100,13 +100,15 @@ jobs:
           KONFLUX_URL: ${{ secrets.KONFLUX_URL }}
           KONFLUX_TOKEN: ${{ secrets.KONFLUX_TOKEN }}
         run: |
-          curl -sSLO https://mirror.openshift.com/pub/openshift-v4/clients/ocp/stable/openshift-client-linux.tar.gz
-          tar -xf openshift-client-linux.tar.gz oc
-          sudo mv oc /usr/local/bin/
-          oc version --client
+          KUBECTL_VERSION=$(curl -sSL https://dl.k8s.io/release/stable.txt)
+          curl -sSLO "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          chmod +x kubectl && sudo mv kubectl /usr/local/bin/
+          kubectl version --client
 
-          oc login "$KONFLUX_URL" --token="$KONFLUX_TOKEN" --insecure-skip-tls-verify=true
-          oc project rh-openshift-gitops-tenant
+          kubectl config set-cluster konflux --server="$KONFLUX_URL" --insecure-skip-tls-verify=true
+          kubectl config set-credentials konflux --token="$KONFLUX_TOKEN"
+          kubectl config set-context konflux --cluster=konflux --user=konflux --namespace=rh-openshift-gitops-tenant
+          kubectl config use-context konflux
 
       - name: Promote to staging
         if: inputs.TARGET == 'staging'
