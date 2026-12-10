@@ -1,0 +1,64 @@
+name: Apply Release CRs
+
+on:
+  push:
+    branches:
+      - 'release-*'
+    paths:
+      - 'releases/*/staging/*-stage-release.yaml'
+      - 'releases/*/production/*-prod-release.yaml'
+
+permissions: {}
+
+jobs:
+  apply:
+    name: Apply release CRs to Konflux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@8410ad0602e1e429cee44a835ae9f77f654a6694 # v4.0.0
+        with:
+          fetch-depth: 2
+
+      - name: Detect newly added release files
+        id: changed
+        run: |
+          git diff --name-only --diff-filter=A HEAD~1 HEAD \
+            -- 'releases/*/staging/*-stage-release.yaml' \
+               'releases/*/production/*-prod-release.yaml' \
+            > added_release_files.txt
+          echo "Files to apply:"
+          cat added_release_files.txt
+          if [[ ! -s added_release_files.txt ]]; then
+            echo "No newly added release files — nothing to apply."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure Konflux cluster access
+        if: steps.changed.outputs.skip == 'false'
+        env:
+          KONFLUX_URL: ${{ secrets.KONFLUX_URL }}
+          KONFLUX_TOKEN: ${{ secrets.KONFLUX_TOKEN }}
+        run: |
+          curl -sSLO https://mirror.openshift.com/pub/openshift-v4/clients/ocp/stable/openshift-client-linux.tar.gz
+          tar -xf openshift-client-linux.tar.gz oc
+          sudo mv oc /usr/local/bin/
+          oc version --client
+          oc login "$KONFLUX_URL" --token="$KONFLUX_TOKEN" --insecure-skip-tls-verify=true
+          oc project rh-openshift-gitops-tenant
+
+      - name: Apply release CRs
+        if: steps.changed.outputs.skip == 'false'
+        run: |
+          while IFS= read -r f; do
+            [[ -z "$f" ]] && continue
+            echo "Applying: $f"
+            oc create -f "$f"
+          done < added_release_files.txt
