@@ -7,6 +7,11 @@ spec:
   data:
     releaseNotes:
       type: RHSA
+      cves:
+        - key: CVE-2026-77299
+          component: gitops-operator-1-22
+        - key: CVE-2026-78659
+          component: dex-1-22
   gracePeriodDays: 30
   releasePlan: gitops-1-22-prod
   snapshot: gitops-1-22-6-1-snapshot
