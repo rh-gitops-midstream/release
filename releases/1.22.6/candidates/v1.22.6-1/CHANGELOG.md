@@ -3,7 +3,7 @@
 **Release version:** `1.22.6`  
 **Previous operator release:** `openshift-gitops-operator.v1.22.5`  
 **Previous build candidate:** `—`  
-**Konflux snapshot:** `gitops-1-22-20261209-154856-000`  
+**Konflux snapshot:** `gitops-1-22-6-1-snapshot`  
 
 ## Changes from previous release (v1.22.5)
 
