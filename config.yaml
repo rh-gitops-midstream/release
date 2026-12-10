@@ -26,12 +26,12 @@ sources:
   - path: sources/gitops-operator
     url: https://github.com/redhat-developer/gitops-operator.git
     ref: release-1.23
-    commit: ecee9d63a2f35232437f908407740adfb2ccb7e3
+    commit: 9ad6ecfc819f90990f216c0ff3825592b0078f76
     auto-update: true
   - path: sources/argo-cd
     url: https://github.com/argoproj/argo-cd.git
-    ref: v3.6.4
-    commit: 79451a971995f2e3d61cb6dd222755f78c172afd
+    ref: v3.6.6
+    commit: 3d73af9026d331c8f939192cf76d7114dd39d8b7
     auto-update: true
   - path: sources/argo-rollouts
     url: https://github.com/argoproj/argo-rollouts.git
@@ -76,7 +76,7 @@ sources:
   - path: sources/gitops-console-plugin
     url: https://github.com/redhat-developer/gitops-console-plugin.git
     ref: v1.23
-    commit: 52275da8bdf20e087d8a86da340c0a8cb2ba5058
+    commit: 76a45eb4dd9b8f07e5c576e716e5c02bf30db8f9
     auto-update: true
   - path: sources/gitops-console-plugin-4-18
     url: https://github.com/redhat-developer/gitops-console-plugin.git
@@ -96,12 +96,12 @@ sources:
   - path: sources/gitops-must-gather
     url: https://github.com/redhat-developer/gitops-must-gather.git
     ref: main
-    commit: a46d83799431ff07fdfa70da0db7f72d3688718c
+    commit: de2770d0e5f2693248f7ee454fc86aefa3d9f5d5
     auto-update: true
   - path: sources/rollout-extension
     url: https://github.com/argoproj-labs/rollout-extension.git
-    ref: v0.4.2
-    commit: 082000c28c033046eff5c84233c21630e370badb
+    ref: v0.4.4
+    commit: 8f3adab265ea417ffdbfa4c81212ca2050fc0086
     auto-update: true
   - path: sources/argocd-agent
     url: https://github.com/argoproj-labs/argocd-agent.git
