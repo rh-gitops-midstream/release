@@ -1,118 +1,12 @@
 apiVersion: appstudio.redhat.com/v1alpha1
 kind: Snapshot
 metadata:
-  annotations:
-    build.appstudio.openshift.io/repo: 
-      https://github.com/rh-gitops-midstream/release?rev=9f4bc4b1ffe14015d58365e462465c91f70c64e0
-    build.appstudio.redhat.com/commit_sha: 
-      9f4bc4b1ffe14015d58365e462465c91f70c64e0
-    build.appstudio.redhat.com/pull_request_number: "2365"
-    build.appstudio.redhat.com/target_branch: release-1.23
-    pac.test.appstudio.openshift.io/branch: release-1.23
-    pac.test.appstudio.openshift.io/cancel-in-progress: "true"
-    pac.test.appstudio.openshift.io/check-run-id: "146738613954"
-    pac.test.appstudio.openshift.io/controller-info: '{"name":"default","configmap":"pipelines-as-code","secret":"pipelines-as-code-secret",
-      "gRepo": "pipelines-as-code"}'
-    pac.test.appstudio.openshift.io/event-type: push
-    pac.test.appstudio.openshift.io/git-auth-secret: pac-gitauth-kxejkz
-    pac.test.appstudio.openshift.io/git-provider: github
-    pac.test.appstudio.openshift.io/installation-id: "56531091"
-    pac.test.appstudio.openshift.io/log-url: 
-      https://konflux-ui.apps.stone-prd-rh01.pg1f.p1.openshiftapps.com/ns/rh-openshift-gitops-tenant/pipelinerun/gitops-operator-bundle-1-23-on-push-qdd6f
-    pac.test.appstudio.openshift.io/max-keep-runs: "3"
-    pac.test.appstudio.openshift.io/on-cel-expression: |-
-      event == "push" && target_branch == "release-1.23" && (
-        "containers/gitops-operator-bundle/***".pathChanged() ||
-        ".tekton/gitops-operator-bundle-push.yaml".pathChanged()
-      )
-    pac.test.appstudio.openshift.io/original-prname: 
-      gitops-operator-bundle-1-23-on-push
-    pac.test.appstudio.openshift.io/pull-request: "2365"
-    pac.test.appstudio.openshift.io/repo-url: 
-      https://github.com/rh-gitops-midstream/release
-    pac.test.appstudio.openshift.io/repository: dex-main
-    pac.test.appstudio.openshift.io/scm-reporting-plr-started: "true"
-    pac.test.appstudio.openshift.io/secret-created: "true"
-    pac.test.appstudio.openshift.io/sender: svghadi
-    pac.test.appstudio.openshift.io/sha: 
-      9f4bc4b1ffe14015d58365e462465c91f70c64e0
-    pac.test.appstudio.openshift.io/sha-title: 'chore(bundle): latest bundle updates
-      for v1.23.0-2 (#2365)'
-    pac.test.appstudio.openshift.io/sha-url: 
-      https://github.com/rh-gitops-midstream/release/commit/9f4bc4b1ffe14015d58365e462465c91f70c64e0
-    pac.test.appstudio.openshift.io/source-branch: refs/heads/release-1.23
-    pac.test.appstudio.openshift.io/source-repo-url: 
-      https://github.com/rh-gitops-midstream/release
-    pac.test.appstudio.openshift.io/state: completed
-    pac.test.appstudio.openshift.io/url-org: rh-gitops-midstream
-    pac.test.appstudio.openshift.io/url-repository: release
-    tekton.dev/pipelinerunSpanContext: '{"traceparent":"00-bdfc8d02f2ff36b0e22475853a4cab36-d4d933882e47e0c8-01"}'
-    test.appstudio.openshift.io/added-to-global-candidate-list: '{"result":true,"reason":"Success","lastupdatedtime":"2026-12-07T15:18:35Z"}'
-    test.appstudio.openshift.io/git-reporter-status: '{"scenarios":{"conforma-gitops-1-23-gitops-1-23-20261207-151037-000":{"lastUpdateTime":"2026-12-07T15:19:15.788362303Z"}}}'
-    test.appstudio.openshift.io/integration-workflow: push
-    test.appstudio.openshift.io/pipelinerunstarttime: "1796656237000"
-    test.appstudio.openshift.io/pr-status: merged
-    test.appstudio.openshift.io/result-chains-git-commit: 
-      9f4bc4b1ffe14015d58365e462465c91f70c64e0
-    test.appstudio.openshift.io/result-chains-git-url: 
-      https://github.com/rh-gitops-midstream/release
-    test.appstudio.openshift.io/result-image-digest: 
-      sha256:bd64072360437a5ee6f6ca70276a26b6975ccc4e8bb0018c430c5d762f8ffbc3
-    test.appstudio.openshift.io/result-image-url: 
-      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/gitops-operator-bundle:9f4bc4b1ffe14015d58365e462465c91f70c64e0
-    test.appstudio.openshift.io/source-repo-url: 
-      https://github.com/rh-gitops-midstream/release
-    test.appstudio.openshift.io/status: '[{"scenario":"conforma-gitops-1-23","status":"BuildPLRInProgress","lastUpdateTime":"2026-12-07T15:19:15.788362303Z","details":"Integration
-      test passed with warnings","startTime":"2026-12-07T15:18:35.303253351Z","completionTime":"2026-12-07T15:19:15.788362303Z","testPipelineRunName":"conforma-gitops-1-23-fgklp"}]'
-  labels:
-    appstudio.openshift.io/application: gitops-1-23
-    appstudio.openshift.io/build-pipelinerun: 
-      gitops-operator-bundle-1-23-on-push-qdd6f
-    appstudio.openshift.io/component: gitops-operator-bundle-1-23
-    pac.test.appstudio.openshift.io/cancel-in-progress: "true"
-    pac.test.appstudio.openshift.io/check-run-id: "146738613954"
-    pac.test.appstudio.openshift.io/event-type: push
-    pac.test.appstudio.openshift.io/original-prname: 
-      gitops-operator-bundle-1-23-on-push
-    pac.test.appstudio.openshift.io/pull-request: "2365"
-    pac.test.appstudio.openshift.io/repository: dex-main
-    pac.test.appstudio.openshift.io/sha: 
-      9f4bc4b1ffe14015d58365e462465c91f70c64e0
-    pac.test.appstudio.openshift.io/state: completed
-    pac.test.appstudio.openshift.io/url-org: rh-gitops-midstream
-    pac.test.appstudio.openshift.io/url-repository: release
-    test.appstudio.openshift.io/pipelinerunfinishtime: "1796656711"
-    test.appstudio.openshift.io/type: component
-  name: gitops-1-23-20261207-151037-000
+  name: gitops-1.23.0-2-cli-snapshot
   namespace: rh-openshift-gitops-tenant
 spec:
   application: gitops-1-23
   artifacts: {}
   components:
-  - containerImage: 
-      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/gitops-ai-controller-rhel9@sha256:aaab527f7697077154232d7141444acafd3bb94ffd24d18d2c45bc0ccedcaf93
-    name: gitops-ai-controller-1-23
-    source:
-      git:
-        dockerfileUrl: containers/gitops-ai-controller/Dockerfile
-        revision: 9fca2cc2f7d9552b107ed951f99e353d133969da
-        url: https://github.com/rh-gitops-midstream/release.git
-  - containerImage: 
-      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/must-gather-rhel9@sha256:bea5387d98a37a61e6ffa99b50fe9448b841f7e188a925898b362e1389ca8999
-    name: must-gather-1-23
-    source:
-      git:
-        dockerfileUrl: containers/must-gather/Dockerfile
-        revision: de343a85995be6b23f777a7a152cad8aa64df4d2
-        url: https://github.com/rh-gitops-midstream/release.git
-  - containerImage: 
-      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/console-plugin-4-18-rhel9@sha256:766c06b43d2eec5ef81e599672154bbde011dec45b4886b30e0947651eb7a12a
-    name: console-plugin-4-18-1-23
-    source:
-      git:
-        dockerfileUrl: containers/console-plugin-4-18/Dockerfile
-        revision: de343a85995be6b23f777a7a152cad8aa64df4d2
-        url: https://github.com/rh-gitops-midstream/release.git
   - containerImage: 
       quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/kubectl-argo-rollouts-cli@sha256:130a56cf3e059eeb211841d3e458a1f4ff1c84f8dddb12340b72eafb7d84962a
     name: kubectl-argo-rollouts-cli-1-23
@@ -122,89 +16,11 @@ spec:
         revision: de343a85995be6b23f777a7a152cad8aa64df4d2
         url: https://github.com/rh-gitops-midstream/release.git
   - containerImage: 
-      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/argo-rollouts-rhel9@sha256:ecbac044b34adfa54780d92d32976ec88e21dc86776a4773e3bacce00d27a8df
-    name: argo-rollouts-1-23
-    source:
-      git:
-        dockerfileUrl: containers/argo-rollouts/Dockerfile
-        revision: de343a85995be6b23f777a7a152cad8aa64df4d2
-        url: https://github.com/rh-gitops-midstream/release.git
-  - containerImage: 
       quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/gitops-promoter-cli@sha256:bd1f912addb99cd30d3935e285ae21c22ef9a7daddcd9d7cd9a26fec96a7204d
     name: gitops-promoter-cli-1-23
     source:
       git:
         dockerfileUrl: clis/gitops-promoter/Dockerfile
-        revision: de343a85995be6b23f777a7a152cad8aa64df4d2
-        url: https://github.com/rh-gitops-midstream/release.git
-  - containerImage: 
-      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/gitops-operator-bundle@sha256:bd64072360437a5ee6f6ca70276a26b6975ccc4e8bb0018c430c5d762f8ffbc3
-    name: gitops-operator-bundle-1-23
-    source:
-      git:
-        revision: 9f4bc4b1ffe14015d58365e462465c91f70c64e0
-        url: https://github.com/rh-gitops-midstream/release
-  - containerImage: 
-      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/argocd-agent-rhel9@sha256:19ebea514484088e0ecdd48622d4fd92e413642e0f5842ae39f32fa7d867479e
-    name: argocd-agent-1-23
-    source:
-      git:
-        dockerfileUrl: containers/argocd-agent/Dockerfile
-        revision: de343a85995be6b23f777a7a152cad8aa64df4d2
-        url: https://github.com/rh-gitops-midstream/release.git
-  - containerImage: 
-      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/argocd-rhel9@sha256:ea91078f14af8a5f48ddabf03bb47246bccce9174495861b6667f06468da6401
-    name: argocd-1-23
-    source:
-      git:
-        dockerfileUrl: containers/argocd/Dockerfile
-        revision: 9fca2cc2f7d9552b107ed951f99e353d133969da
-        url: https://github.com/rh-gitops-midstream/release.git
-  - containerImage: 
-      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/dex-rhel9@sha256:b10292f92a91d1712b4a1ce9883977cf5a8681c1a9d0cec059b881f8c1202e3b
-    name: dex-1-23
-    source:
-      git:
-        dockerfileUrl: containers/dex/Dockerfile
-        revision: de343a85995be6b23f777a7a152cad8aa64df4d2
-        url: https://github.com/rh-gitops-midstream/release.git
-  - containerImage: 
-      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/console-plugin-rhel9@sha256:f8711e4872de4b3249d23b07ba2eb9d740bd74fbcbf5e0e71f96622aed301ab5
-    name: console-plugin-1-23
-    source:
-      git:
-        dockerfileUrl: containers/console-plugin/Dockerfile
-        revision: de343a85995be6b23f777a7a152cad8aa64df4d2
-        url: https://github.com/rh-gitops-midstream/release.git
-  - containerImage: 
-      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/openshift-gitops-operator-chart@sha256:866b6f49ccee2ab3d4ef8c5c192e3ea7559d4ec5b6457bef3e82cf9c0a5e7264
-    name: openshift-gitops-operator-chart-1-23
-    source:
-      git:
-        revision: 9a0ca35b844c2f856f1a9901dd0d2d410975ffb6
-        url: https://github.com/rh-gitops-midstream/release.git
-  - containerImage: 
-      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/gitops-rhel9@sha256:eed4bf350feb05b5eef4b51c772f5ea59d8cb84797b2a98f107ec363ffa7f697
-    name: gitops-1-23
-    source:
-      git:
-        dockerfileUrl: containers/gitops/Dockerfile
-        revision: de343a85995be6b23f777a7a152cad8aa64df4d2
-        url: https://github.com/rh-gitops-midstream/release.git
-  - containerImage: 
-      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/gitops-rhel9-operator@sha256:9c1c319a4b3c3141e5b4a7f12721d30428307243607ce93d497004d493dda3ad
-    name: gitops-operator-1-23
-    source:
-      git:
-        dockerfileUrl: containers/gitops-operator/Dockerfile
-        revision: 9fca2cc2f7d9552b107ed951f99e353d133969da
-        url: https://github.com/rh-gitops-midstream/release.git
-  - containerImage: 
-      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/argocd-promoter-extension-rhel9@sha256:8f6130db653c813ff1bf7590f91681e42ba07f6cb1f58c28ee37a56399b09c18
-    name: argocd-promoter-extension-1-23
-    source:
-      git:
-        dockerfileUrl: containers/argocd-promoter-extension/Dockerfile
         revision: de343a85995be6b23f777a7a152cad8aa64df4d2
         url: https://github.com/rh-gitops-midstream/release.git
   - containerImage: 
@@ -221,29 +37,5 @@ spec:
     source:
       git:
         dockerfileUrl: clis/argocd-agentctl/Dockerfile
-        revision: de343a85995be6b23f777a7a152cad8aa64df4d2
-        url: https://github.com/rh-gitops-midstream/release.git
-  - containerImage: 
-      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/argocd-extensions-rhel9@sha256:a0a57b5010c9adf81545f9c652b916fa3a67c720e061d371c5040278bfd1e10d
-    name: argocd-extensions-1-23
-    source:
-      git:
-        dockerfileUrl: containers/argocd-extensions/Dockerfile
-        revision: de343a85995be6b23f777a7a152cad8aa64df4d2
-        url: https://github.com/rh-gitops-midstream/release.git
-  - containerImage: 
-      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/argocd-image-updater-rhel9@sha256:3cc984bb356efb25956632a8db47c0d129eb8e2ec64172736d73564fccc2deed
-    name: argocd-image-updater-1-23
-    source:
-      git:
-        dockerfileUrl: containers/argocd-image-updater/Dockerfile
-        revision: de343a85995be6b23f777a7a152cad8aa64df4d2
-        url: https://github.com/rh-gitops-midstream/release.git
-  - containerImage: 
-      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/gitops-promoter-rhel9@sha256:86495dc92a330755bc79f4d3bd18e48a7731e3a7f0d4fb61d3efdbbf7e01beb9
-    name: gitops-promoter-1-23
-    source:
-      git:
-        dockerfileUrl: containers/gitops-promoter/Dockerfile
         revision: de343a85995be6b23f777a7a152cad8aa64df4d2
         url: https://github.com/rh-gitops-midstream/release.git
