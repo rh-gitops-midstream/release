@@ -86,7 +86,7 @@ jobs:
           VERSION=$(python3 -c "from ruamel.yaml import YAML; y=YAML(); c=y.load(open('config.yaml')); print(str(c['release']['version']).strip(\"'\\\"\"))")
           STAGING_DIR="releases/${VERSION}/staging"
 
-          if ! ls "${STAGING_DIR}"/*-prod-release.yaml 2>/dev/null | grep -q .; then
+          if ! ls "${STAGING_DIR}"/*-stage-release.yaml 2>/dev/null | grep -q .; then
             echo "[error] No staging release files found in ${STAGING_DIR}."
             echo "        You must promote to staging before promoting to production."
             exit 1

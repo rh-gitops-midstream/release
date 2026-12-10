@@ -9,7 +9,6 @@ Usage:
 import argparse
 import io
 import json
-import shutil
 import subprocess
 import sys
 import time
@@ -136,18 +135,6 @@ def apply_snapshots(candidate_dir: Path, components: set) -> list[str]:
     return names
 
 
-def copy_releases(src_dir: Path, dest_dir: Path, glob: str) -> None:
-    """Copy release files matching glob from src_dir into dest_dir."""
-    src_files = sorted(src_dir.glob(glob))
-    if not src_files:
-        print(f"[error] No files matching '{glob}' found in {src_dir}.", file=sys.stderr)
-        sys.exit(1)
-
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    for src in src_files:
-        dest = dest_dir / src.name
-        shutil.copy2(src, dest)
-        print(f"Copied: {src} → {dest}")
 
 
 def determine_advisory_type(version: str, explicit: str = "") -> str:
@@ -199,40 +186,37 @@ def generate_release_yamls(dest_dir: Path, candidate_dir: Path, version: str,
         bundle_snap = candidate_dir / "bundle-snapshot.yaml"
         if bundle_snap.exists():
             snap_name = yaml.load(bundle_snap.read_text())["metadata"]["name"]
-            for suffix in ("stage", "prod"):
-                write_release_yaml(
-                    dest=dest_dir / f"bundle-{suffix}-release.yaml",
-                    generate_name=f"gitops-{version}-{build_id}-{suffix}-",
-                    release_plan=f"{application}-{suffix}",
-                    snapshot_name=snap_name,
-                    advisory_type=advisory_type,
-                )
+            write_release_yaml(
+                dest=dest_dir / "bundle-stage-release.yaml",
+                generate_name=f"gitops-{version}-{build_id}-stage-",
+                release_plan=f"{application}-stage",
+                snapshot_name=snap_name,
+                advisory_type=advisory_type,
+            )
 
     if "cli" in components:
         cli_snap = candidate_dir / "cli-snapshot.yaml"
         if cli_snap.exists():
             snap_name = yaml.load(cli_snap.read_text())["metadata"]["name"]
-            for suffix in ("stage", "prod"):
-                write_release_yaml(
-                    dest=dest_dir / f"cli-{suffix}-release.yaml",
-                    generate_name=f"gitops-{version}-{build_id}-cli-{suffix}-",
-                    release_plan=f"{application}-cli-{suffix}",
-                    snapshot_name=snap_name,
-                    advisory_type=advisory_type,
-                )
+            write_release_yaml(
+                dest=dest_dir / "cli-stage-release.yaml",
+                generate_name=f"gitops-{version}-{build_id}-cli-stage-",
+                release_plan=f"{application}-cli-stage",
+                snapshot_name=snap_name,
+                advisory_type=advisory_type,
+            )
 
     if "chart" in components:
         chart_snap = candidate_dir / "chart-snapshot.yaml"
         if chart_snap.exists():
             snap_name = yaml.load(chart_snap.read_text())["metadata"]["name"]
-            for suffix in ("stage", "prod"):
-                write_release_yaml(
-                    dest=dest_dir / f"chart-{suffix}-release.yaml",
-                    generate_name=f"gitops-{version}-{build_id}-chart-{suffix}-",
-                    release_plan=f"{application}-chart-{suffix}",
-                    snapshot_name=snap_name,
-                    advisory_type=advisory_type,
-                )
+            write_release_yaml(
+                dest=dest_dir / "chart-stage-release.yaml",
+                generate_name=f"gitops-{version}-{build_id}-chart-stage-",
+                release_plan=f"{application}-chart-stage",
+                snapshot_name=snap_name,
+                advisory_type=advisory_type,
+            )
 
 
 def read_application() -> str:
@@ -276,12 +260,13 @@ def cmd_staging(candidate: str, advisory_type: str = "",
 
 def cmd_production(candidate: str) -> None:
     version = read_version()
-
     staging_dir = Path(f"releases/{version}/staging")
-    prod_files = list(staging_dir.glob("*-prod-release.yaml")) if staging_dir.is_dir() else []
-    if not prod_files:
+    prod_dir = Path(f"releases/{version}/production")
+
+    stage_files = sorted(staging_dir.glob("*-stage-release.yaml")) if staging_dir.is_dir() else []
+    if not stage_files:
         print(
-            f"[error] No production release files found in {staging_dir}.\n"
+            f"[error] No staging release files found in {staging_dir}.\n"
             f"        Promote to staging first: python3 hack/promote-release.py staging --candidate <build>",
             file=sys.stderr,
         )
@@ -289,11 +274,16 @@ def cmd_production(candidate: str) -> None:
 
     print(f"==> Production promotion: version={version} candidate={candidate}")
 
-    copy_releases(
-        src_dir=staging_dir,
-        dest_dir=Path(f"releases/{version}/production"),
-        glob="*-prod-release.yaml",
-    )
+    for stage_file in stage_files:
+        d = yaml.load(stage_file.read_text())
+        prod_name = stage_file.name.replace("-stage-release.yaml", "-prod-release.yaml")
+        write_release_yaml(
+            dest=prod_dir / prod_name,
+            generate_name=d["metadata"]["generateName"].removesuffix("-stage-") + "-prod-",
+            release_plan=d["spec"]["releasePlan"].removesuffix("-stage") + "-prod",
+            snapshot_name=d["spec"]["snapshot"],
+            advisory_type=d["spec"]["data"]["releaseNotes"]["type"],
+        )
 
     print("\n==> Production promotion complete. Open a PR with the production/ files; they will be applied to the cluster on merge.")
 
