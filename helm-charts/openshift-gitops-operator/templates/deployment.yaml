@@ -101,6 +101,8 @@ spec:
               value: {{ .Values.operatorImageEnv.GITOPS_PROMOTER_IMAGE }}
             - name: GITOPS_AI_CONTROLLER_IMAGE
               value: {{ .Values.operatorImageEnv.GITOPS_AI_CONTROLLER_IMAGE }}
+            - name: GITOPS_AI_SKILLS_IMAGE
+              value: {{ .Values.operatorImageEnv.GITOPS_AI_SKILLS_IMAGE }}
             - name: ENABLE_CONVERSION_WEBHOOK
               value: {{ if hasKey .Values.env "ENABLE_CONVERSION_WEBHOOK" }}{{ index .Values.env "ENABLE_CONVERSION_WEBHOOK" | quote }}{{ else }}"false"{{ end }}
             - name: WATCH_NAMESPACE
