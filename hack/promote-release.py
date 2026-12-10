@@ -271,6 +271,21 @@ def cmd_staging(candidate: str, advisory_type: str = "",
     print(f"\n==> All snapshots passed. Generating release CRs in staging...", flush=True)
     generate_release_yamls(staging_dir, candidate_dir, version, candidate, application, advisory, components)
 
+    print(f"\n==> Copying snapshots, config.yaml, and CHANGELOG.md to staging...")
+    staging_dir.mkdir(parents=True, exist_ok=True)
+    for component in ("containers", "cli", "chart"):
+        if component not in components:
+            continue
+        src = candidate_dir / COMPONENT_SNAPSHOTS[component]
+        if src.exists():
+            shutil.copy2(src, staging_dir / src.name)
+            print(f"Copied: {src} → {staging_dir / src.name}")
+    for name in ("config.yaml", "CHANGELOG.md"):
+        src = candidate_dir / name
+        if src.exists():
+            shutil.copy2(src, staging_dir / name)
+            print(f"Copied: {src} → {staging_dir / name}")
+
     print("\n==> Staging promotion complete. Open a PR with the staging/ files; they will be applied to the cluster on merge.")
 
 
@@ -294,6 +309,16 @@ def cmd_production(candidate: str) -> None:
         dest_dir=Path(f"releases/{version}/production"),
         glob="*-prod-release.yaml",
     )
+
+    print(f"\n==> Copying snapshots, config.yaml, and CHANGELOG.md to production...")
+    for src in sorted(staging_dir.glob("*-snapshot.yaml")):
+        shutil.copy2(src, prod_dir / src.name)
+        print(f"Copied: {src} → {prod_dir / src.name}")
+    for name in ("config.yaml", "CHANGELOG.md"):
+        src = staging_dir / name
+        if src.exists():
+            shutil.copy2(src, prod_dir / name)
+            print(f"Copied: {src} → {prod_dir / name}")
 
     print("\n==> Production promotion complete. Open a PR with the production/ files; they will be applied to the cluster on merge.")
 
