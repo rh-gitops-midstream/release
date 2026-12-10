@@ -1,0 +1,16 @@
+apiVersion: appstudio.redhat.com/v1alpha1
+kind: Snapshot
+metadata:
+  name: gitops-1-23-0-5-chart-snapshot
+  namespace: rh-openshift-gitops-tenant
+spec:
+  application: gitops-1-23
+  artifacts: {}
+  components:
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/openshift-gitops-operator-chart@sha256:e85ac68a0150b30a695bae9e146bab31192dfc11affcf4464376f0912ccd0402
+    name: openshift-gitops-operator-chart-1-23
+    source:
+      git:
+        revision: 44bffdc2f1028bf55385ab2aadf6b25875922452
+        url: https://github.com/rh-gitops-midstream/release
