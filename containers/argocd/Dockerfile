@@ -36,7 +36,7 @@ COPY sources/argo-cd-ui-ref /usr/src/app/sources/argo-cd-ui-ref
 
 # packageManager pins pnpm@10.28.1; use the bootstrapped pnpm offline.
 RUN pnpm config set manage-package-manager-versions false
-RUN pnpm install --frozen-lockfile --offline --ignore-scripts
+RUN pnpm install --frozen-lockfile --ignore-scripts
 
 COPY ["sources/argo-cd/ui/", "."]
 # Restore the overlay package.json + pnpm-lock.yaml  after the submodule copy above
@@ -62,7 +62,7 @@ ENV GOFLAGS="-mod=mod"
 
 # build with strictfips
 ENV GOEXPERIMENT=strictfipsruntime
-ENV CGO_ENABLED=1
+ENV CGO_ENABLED=0
 ENV CGO_FLAG=1
 
 ARG CI_VERSION
@@ -77,7 +77,7 @@ export VERSION=$(cat VERSION) &&\
 export BUILD_DATE=$(date -u +'%Y-%m-%dT%H:%M:%SZ') &&\
 export KUBECTL_VER=$(go list -m k8s.io/client-go | head -n 1 | rev | cut -d' ' -f1 | rev) &&\
 export GOEXPERIMENT=strictfipsruntime &&\
-export CGO_ENABLED=1 &&\
+export CGO_ENABLED=0 &&\
 export GODEBUG="tarinsecurepath=0,zipinsecurepath=0" &&\
 export LDFLAGS="-X ${PACKAGE}.version=${VERSION} \
   -X ${PACKAGE}.buildDate=${BUILD_DATE} \
@@ -85,7 +85,7 @@ export LDFLAGS="-X ${PACKAGE}.version=${VERSION} \
   -X ${PACKAGE}.gitTreeState=clean \
   -X ${PACKAGE}.kubectlVersion=${KUBECTL_VER}\
   -X \"${PACKAGE}.extraBuildInfo=${EXTRA_BUILD_INFO}\"" &&\
-go build -gcflags="all=-N -l" -v -ldflags "${LDFLAGS}" -tags strictfipsruntime -o ./dist/argocd ./cmd
+go build -gcflags="all=-N -l" -v -ldflags "${LDFLAGS}" -tags strictfipsruntime,no_openssl -o ./dist/argocd ./cmd
 
 ARG BUILD_ALL_CLIS=false
 RUN if [ "$BUILD_ALL_CLIS" = "true" ] ; then \
@@ -98,9 +98,9 @@ COPY sources/kustomize /go/src/github.com/argoproj/kustomize
 WORKDIR /go/src/github.com/argoproj/kustomize/kustomize
 ARG CI_KUSTOMIZE_VERSION
 ENV GOSUMDB=off
-RUN GOEXPERIMENT=strictfipsruntime CGO_ENABLED=1 go build -mod=readonly -buildvcs=true -ldflags="-s -X sigs.k8s.io/kustomize/api/provenance.version=${CI_KUSTOMIZE_VERSION#kustomize/} \
+RUN GOEXPERIMENT=strictfipsruntime CGO_ENABLED=0 go build -mod=readonly -buildvcs=true -ldflags="-s -X sigs.k8s.io/kustomize/api/provenance.version=${CI_KUSTOMIZE_VERSION#kustomize/} \
 -X sigs.k8s.io/kustomize/api/provenance.buildDate=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" \
--tags strictfipsruntime -o kustomize .
+-tags strictfipsruntime,no_openssl -o kustomize .
 
 # build helm
 COPY sources/helm /go/src/github.com/argoproj/helm
@@ -108,10 +108,10 @@ WORKDIR /go/src/github.com/argoproj/helm
 ARG CI_HELM_VERSION
 ARG CI_HELM_COMMIT
 RUN set -x; \
-    GOEXPERIMENT=strictfipsruntime CGO_ENABLED=1 \
+    GOEXPERIMENT=strictfipsruntime CGO_ENABLED=0 \
     go build \
     -ldflags="-w -s -X helm.sh/helm/v4/internal/version.version=${CI_HELM_VERSION} -X helm.sh/helm/v4/internal/version.gitCommit=${CI_HELM_COMMIT}" \
-    -tags strictfipsruntime ./cmd/helm
+    -tags strictfipsruntime,no_openssl ./cmd/helm
 
 # build tini
 COPY sources/tini /go/src/github.com/argoproj/tini
@@ -130,10 +130,44 @@ RUN gcc -v connect.c -o connect-proxy
 COPY sources/git-lfs /go/src/github.com/argoproj/git-lfs
 WORKDIR /go/src/github.com/argoproj/git-lfs
 ARG CI_GIT_LFS_COMMIT
-RUN GOEXPERIMENT=strictfipsruntime CGO_ENABLED=1 \
+RUN GOEXPERIMENT=strictfipsruntime CGO_ENABLED=0 \
  go build -ldflags="-w -s -X 'github.com/git-lfs/git-lfs/v3/config.Vendor=Red Hat Inc' \
  -X github.com/git-lfs/git-lfs/v3/config.GitCommit=${CI_GIT_LFS_COMMIT}" \
- -gcflags="" -tags strictfipsruntime -trimpath  -o ./bin/git-lfs ./git-lfs.go
+ -gcflags="" -tags strictfipsruntime,no_openssl -trimpath  -o ./bin/git-lfs ./git-lfs.go
+
+####################################################################################################
+# Intermediate image to install packages into ubi9-micro rootfs
+####################################################################################################
+FROM registry.access.redhat.com/ubi9/ubi-minimal:latest AS package-builder
+
+# Create a directory to hold the ubi9-micro filesystem
+RUN mkdir -p /mnt/rootfs
+
+# Copy the base filesystem from ubi9-micro into the builder
+# Note: Using COPY --from directly in the RUN or copying via an intermediate stage
+COPY --from=registry.access.redhat.com/ubi9/ubi-micro:latest / /mnt/rootfs
+
+# Install git-core and tzdata into the /mnt/rootfs directory
+RUN microdnf install \
+    --installroot /mnt/rootfs \
+    --releasever 9 \
+    --config=/etc/dnf/dnf.conf \
+    --noplugins \
+    --setopt=reposdir=/etc/yum.repos.d \
+    --setopt=varsdir=/etc/dnf/vars \
+    --setopt=cachedir=/tmp/dnf-cache \
+    --setopt install_weak_deps=0 \
+    --setopt tsflags=nodocs \
+    -y \
+    ca-certificates \
+    git-core \
+    openssh-clients \
+    gpg \
+    tzdata \
+    tar \
+    findutils && \
+    rm -rf /mnt/rootfs/var/cache/* /mnt/rootfs/var/log/* /mnt/rootfs/tmp/*
+
 
 ####################################################################################################
 # Final image
@@ -141,19 +175,18 @@ RUN GOEXPERIMENT=strictfipsruntime CGO_ENABLED=1 \
 ####################################################################################################
 # Argo CD Base - used as the base for both the release and dev argocd images
 ####################################################################################################
-FROM registry.access.redhat.com/ubi9/ubi-minimal AS argocd-base
+FROM registry.access.redhat.com/ubi9/ubi-micro AS argocd-base
+
+# Copy the modified root filesystem over the clean ubi9-micro base
+COPY --from=package-builder /mnt/rootfs /
 
 USER root
-RUN microdnf install shadow-utils -y
 
 RUN groupadd -g 999 argocd && \
     useradd -l -r -u 999 -g argocd -d /home/argocd argocd && \
     mkdir -p /home/argocd && \
     chown argocd:0 /home/argocd && \
-    chmod g=u /home/argocd && \
-    microdnf install -y git-core gpg tar tzdata && \
-    microdnf clean all && \
-    rm -rf /tmp/* /var/tmp/*
+    chmod g=u /home/argocd
 
 COPY sources/argo-cd/hack/gpg-wrapper.sh /usr/local/bin/gpg-wrapper.sh
 COPY sources/argo-cd/hack/git-verify-wrapper.sh /usr/local/bin/git-verify-wrapper.sh
@@ -191,7 +224,7 @@ RUN ln -s /usr/local/bin/argocd /usr/local/bin/argocd-k8s-auth
 
 USER 999
 COPY --from=argocd-build  /go/src/github.com/argoproj/kustomize/kustomize/kustomize /usr/local/bin/
-COPY --from=argocd-build  /go/src/github.com/argoproj/helm/helm /usr/local/bin/
+COPY --from=registry.access.redhat.com/hi/helm:4.3.2 /go/src/github.com/argoproj/helm/helm /usr/local/bin/
 COPY --from=argocd-build  /go/src/github.com/argoproj/tini/tini /usr/local/bin/
 COPY --from=argocd-build  /go/src/github.com/argoproj/ssh-connect/connect-proxy /usr/local/bin/connect-proxy
 COPY --from=argocd-build  /go/src/github.com/argoproj/git-lfs/bin/git-lfs /usr/local/bin/
