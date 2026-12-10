@@ -167,34 +167,52 @@ def write_release_yaml(dest: Path, generate_name: str, release_plan: str,
 
 
 def generate_release_yamls(dest_dir: Path, candidate_dir: Path, version: str,
-                           build: str, application: str, advisory_type: str) -> None:
+                           build: str, application: str, advisory_type: str,
+                           components: set | None = None) -> None:
     """Generate stage and prod Release CRs from snapshot files in the candidate dir."""
+    if components is None:
+        components = {"containers"}
     build_id = build.lstrip("v").rsplit("-", 1)[-1]  # "3" from "v1.23.0-3"
     dest_dir.mkdir(parents=True, exist_ok=True)
 
-    bundle_snap = candidate_dir / "bundle-snapshot.yaml"
-    if bundle_snap.exists():
-        snap_name = yaml.load(bundle_snap.read_text())["metadata"]["name"]
-        for suffix in ("stage", "prod"):
-            write_release_yaml(
-                dest=dest_dir / f"bundle-{suffix}-release.yaml",
-                generate_name=f"gitops-{version}-{build_id}-{suffix}-",
-                release_plan=f"{application}-{suffix}",
-                snapshot_name=snap_name,
-                advisory_type=advisory_type,
-            )
+    if "containers" in components:
+        bundle_snap = candidate_dir / "bundle-snapshot.yaml"
+        if bundle_snap.exists():
+            snap_name = yaml.load(bundle_snap.read_text())["metadata"]["name"]
+            for suffix in ("stage", "prod"):
+                write_release_yaml(
+                    dest=dest_dir / f"bundle-{suffix}-release.yaml",
+                    generate_name=f"gitops-{version}-{build_id}-{suffix}-",
+                    release_plan=f"{application}-{suffix}",
+                    snapshot_name=snap_name,
+                    advisory_type=advisory_type,
+                )
 
-    chart_snap = candidate_dir / "chart-snapshot.yaml"
-    if chart_snap.exists():
-        snap_name = yaml.load(chart_snap.read_text())["metadata"]["name"]
-        for suffix in ("stage", "prod"):
-            write_release_yaml(
-                dest=dest_dir / f"chart-{suffix}-release.yaml",
-                generate_name=f"gitops-{version}-{build_id}-chart-{suffix}-",
-                release_plan=f"{application}-chart-{suffix}",
-                snapshot_name=snap_name,
-                advisory_type=advisory_type,
-            )
+    if "cli" in components:
+        cli_snap = candidate_dir / "cli-snapshot.yaml"
+        if cli_snap.exists():
+            snap_name = yaml.load(cli_snap.read_text())["metadata"]["name"]
+            for suffix in ("stage", "prod"):
+                write_release_yaml(
+                    dest=dest_dir / f"cli-{suffix}-release.yaml",
+                    generate_name=f"gitops-{version}-{build_id}-cli-{suffix}-",
+                    release_plan=f"{application}-cli-{suffix}",
+                    snapshot_name=snap_name,
+                    advisory_type=advisory_type,
+                )
+
+    if "chart" in components:
+        chart_snap = candidate_dir / "chart-snapshot.yaml"
+        if chart_snap.exists():
+            snap_name = yaml.load(chart_snap.read_text())["metadata"]["name"]
+            for suffix in ("stage", "prod"):
+                write_release_yaml(
+                    dest=dest_dir / f"chart-{suffix}-release.yaml",
+                    generate_name=f"gitops-{version}-{build_id}-chart-{suffix}-",
+                    release_plan=f"{application}-chart-{suffix}",
+                    snapshot_name=snap_name,
+                    advisory_type=advisory_type,
+                )
 
 
 def read_application() -> str:
@@ -208,7 +226,8 @@ def read_application() -> str:
     return application
 
 
-def cmd_staging(candidate: str, advisory_type: str = "") -> None:
+def cmd_staging(candidate: str, advisory_type: str = "",
+                components: set | None = None) -> None:
     version = read_version()
     application = read_application()
     candidate_dir = Path(f"releases/{version}/candidates/{candidate}")
@@ -216,8 +235,11 @@ def cmd_staging(candidate: str, advisory_type: str = "") -> None:
         print(f"[error] Candidate directory not found: {candidate_dir}", file=sys.stderr)
         sys.exit(1)
 
+    if not components:
+        components = {"containers"}
     advisory = determine_advisory_type(version, explicit=advisory_type)
-    print(f"==> Staging promotion: version={version} candidate={candidate} advisory={advisory}")
+    print(f"==> Staging promotion: version={version} candidate={candidate} "
+          f"advisory={advisory} components={sorted(components)}")
 
     snapshot_names = apply_snapshots(candidate_dir)
 
@@ -227,7 +249,7 @@ def cmd_staging(candidate: str, advisory_type: str = "") -> None:
     staging_dir = Path(f"releases/{version}/staging")
 
     print(f"\n==> All snapshots passed. Generating release CRs in staging...")
-    generate_release_yamls(staging_dir, candidate_dir, version, candidate, application, advisory)
+    generate_release_yamls(staging_dir, candidate_dir, version, candidate, application, advisory, components)
 
     print("\n==> Staging promotion complete. Open a PR with the staging/ files; they will be applied to the cluster on merge.")
 
@@ -264,6 +286,9 @@ def main() -> None:
     stage_p.add_argument("--candidate", required=True, help="Candidate build tag, e.g. v1.22.5-1")
     stage_p.add_argument("--advisory-type", default="", choices=["RHSA", "RHEA", "RHBA"],
                          help="Override advisory type in release YAMLs (default: keep generated value)")
+    stage_p.add_argument("--components", nargs="+", default=["containers"],
+                         choices=["containers", "cli", "chart"],
+                         help="Components to generate release CRs for (default: containers)")
 
     prod_p = sub.add_parser("production", help="Promote from staging to production")
     prod_p.add_argument("--candidate", required=True, help="Candidate build tag, e.g. v1.22.5-1")
@@ -271,7 +296,8 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.target == "staging":
-        cmd_staging(args.candidate, getattr(args, "advisory_type", ""))
+        cmd_staging(args.candidate, getattr(args, "advisory_type", ""),
+                    set(args.components))
     else:
         cmd_production(args.candidate)
 

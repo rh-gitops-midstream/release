@@ -24,6 +24,21 @@ on:
           - RHSA
           - RHEA
           - RHBA
+      RELEASE_CONTAINERS:
+        description: 'Release container images (bundle)'
+        required: false
+        default: true
+        type: boolean
+      RELEASE_CLI:
+        description: 'Release CLI binaries'
+        required: false
+        default: false
+        type: boolean
+      RELEASE_CHART:
+        description: 'Release Helm chart'
+        required: false
+        default: false
+        type: boolean
 
 permissions: {}
 
@@ -98,6 +113,15 @@ jobs:
         run: |
           ARGS=(staging --candidate "${{ inputs.CANDIDATE }}")
           [[ -n "${{ inputs.ADVISORY_TYPE }}" ]] && ARGS+=(--advisory-type "${{ inputs.ADVISORY_TYPE }}")
+          COMPONENTS=()
+          [[ "${{ inputs.RELEASE_CONTAINERS }}" == "true" ]] && COMPONENTS+=(containers)
+          [[ "${{ inputs.RELEASE_CLI }}"        == "true" ]] && COMPONENTS+=(cli)
+          [[ "${{ inputs.RELEASE_CHART }}"      == "true" ]] && COMPONENTS+=(chart)
+          if [[ ${#COMPONENTS[@]} -eq 0 ]]; then
+            echo "[error] At least one component must be selected."
+            exit 1
+          fi
+          ARGS+=(--components "${COMPONENTS[@]}")
           python3 hack/promote-release.py "${ARGS[@]}"
 
       - name: Promote to production
