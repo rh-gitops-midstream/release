@@ -26,12 +26,12 @@ sources:
   - path: sources/gitops-operator
     url: https://github.com/redhat-developer/gitops-operator.git
     ref: v1.22
-    commit: db2274dd02cc59cef7f014680c8ac2881984f2e9
+    commit: 2d91a6909b4a1a864ae6d77aaaa838a752da7a1c
     auto-update: true
   - path: sources/argo-cd
     url: https://github.com/argoproj/argo-cd.git
-    ref: v3.5.10
-    commit: 9f26424eebe5c2e719a1528b576bcd42a018e641
+    ref: v3.5.12
+    commit: 525493d7d7e1851f47830221177c1b3a3f9a3404
     auto-update: true
   - path: sources/argo-rollouts
     url: https://github.com/argoproj/argo-rollouts.git
@@ -100,8 +100,8 @@ sources:
     auto-update: true
   - path: sources/rollout-extension
     url: https://github.com/argoproj-labs/rollout-extension.git
-    ref: v0.4.3
-    commit: 7521a8ab6e7dd39f55e9a01cd59be9eb393439b8
+    ref: v0.4.4
+    commit: 8f3adab265ea417ffdbfa4c81212ca2050fc0086
     auto-update: true
   - path: sources/argocd-agent
     url: https://github.com/argoproj-labs/argocd-agent.git
