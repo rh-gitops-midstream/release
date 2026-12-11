@@ -24,7 +24,7 @@ spec:
           - name: url
             value: https://redhat.atlassian.net
           - name: query
-            value: 'project = "OpenShift GitOps" and status in ("Closed", "Release Pending") and labels not in ("no-errata") and fixVersion = 1.23.0'
+            value: 'project = "OpenShift GitOps" and status in ("Closed", "Release Pending") and (Labels = EMPTY OR labels NOT in ("no-errata")) and fixVersion = 1.23.0'
           - name: secretName
             value: "jira-collectors-secret"
         timeout: 60
