@@ -1,0 +1,46 @@
+name: Apply Konflux Config
+
+on:
+  push:
+    branches:
+      - 'release-*'
+      - main
+    paths:
+      - '.konflux/**'
+
+permissions: {}
+
+jobs:
+  apply:
+    name: Apply .konflux configs to cluster
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@8410ad0602e1e429cee44a835ae9f77f654a6694 # v4.0.0
+
+      - name: Configure Konflux cluster access
+        env:
+          KONFLUX_URL: ${{ secrets.KONFLUX_URL }}
+          KONFLUX_TOKEN: ${{ secrets.KONFLUX_TOKEN }}
+        run: |
+          KUBECTL_VERSION=$(curl -sSL https://dl.k8s.io/release/stable.txt)
+          curl -sSLO "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          chmod +x kubectl && sudo mv kubectl /usr/local/bin/
+          kubectl version --client
+
+          kubectl config set-cluster konflux --server="$KONFLUX_URL" --insecure-skip-tls-verify=true
+          kubectl config set-credentials konflux --token="$KONFLUX_TOKEN"
+          kubectl config set-context konflux --cluster=konflux --user=konflux --namespace=rh-openshift-gitops-tenant
+          kubectl config use-context konflux
+
+      - name: Apply Konflux configs
+        run: |
+          find .konflux -name '*.yaml' -o -name '*.yml' | sort | while read -r f; do
+            echo "Applying: $f"
+            kubectl apply -f "$f"
+          done
