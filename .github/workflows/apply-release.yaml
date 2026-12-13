@@ -1,12 +1,7 @@
 name: Apply Release CRs
 
 on:
-  push:
-    branches:
-      - 'release-*'
-    paths:
-      - 'releases/*/staging/*-stage-release.yaml'
-      - 'releases/*/production/*-prod-release.yaml'
+  workflow_dispatch:
 
 permissions: {}
 
