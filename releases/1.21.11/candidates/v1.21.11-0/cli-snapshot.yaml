@@ -1,0 +1,33 @@
+apiVersion: appstudio.redhat.com/v1alpha1
+kind: Snapshot
+metadata:
+  name: gitops-1-21-11-0-cli-snapshot
+  namespace: rh-openshift-gitops-tenant
+spec:
+  application: gitops-1-21
+  artifacts: {}
+  components:
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/kubectl-argo-rollouts-cli@sha256:43739467a649968ae6496914d0508543debd80e89f28ef6ae056bfffd82fa609
+    name: kubectl-argo-rollouts-cli-1-21
+    source:
+      git:
+        dockerfileUrl: clis/kubectl-argo-rollouts/Dockerfile
+        revision: 3b18663665addbfd02d153fddac812bbefb86a26
+        url: https://github.com/rh-gitops-midstream/release.git
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/argocd-cli@sha256:c5fa7353208bb553e9297e1a1d1265191c7787d8ce8afae4cfa29b9544f1e4d8
+    name: argocd-cli-1-21
+    source:
+      git:
+        dockerfileUrl: clis/argocd/Dockerfile
+        revision: ee607c57f588f0141bc60f3bab8b5fd6c03516d6
+        url: https://github.com/rh-gitops-midstream/release.git
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/argocd-agentctl@sha256:dc29303868ecad08c8d198dc495fa67e96d823c41f9ced7051171d8797981474
+    name: argocd-agentctl-1-21
+    source:
+      git:
+        dockerfileUrl: clis/argocd-agentctl/Dockerfile
+        revision: 3b18663665addbfd02d153fddac812bbefb86a26
+        url: https://github.com/rh-gitops-midstream/release.git
