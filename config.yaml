@@ -32,9 +32,9 @@ sources:
     commit: 5911bea62fa5cd0e560872b8faf7eeae3774e8db
     auto-update: true
   - path: sources/argo-cd
-    url: https://github.com/argoproj/argo-cd.git
-    ref: v3.4.18
-    commit: bf3d0fa640e5abeec6ed4383aa643bb5a338ddc2
+    url: https://github.com/rh-gitops-midstream/argo-cd.git
+    ref: v3.4.19
+    commit: 9bebb9b8b3d17851edab835dfe1af2c0a5973c33
     auto-update: true
   - path: sources/argo-rollouts
     url: https://github.com/rh-gitops-midstream/argo-rollouts.git
