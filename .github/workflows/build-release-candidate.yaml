@@ -1134,8 +1134,13 @@ jobs:
         env:
           BUNDLE_IMAGE: ${{ steps.helm_bundle.outputs.bundle_image }}
         run: |
-          export PULL_SECRET="$HOME/.config/containers/auth.json"
-          hack/update-helm-chart.sh "${BUNDLE_IMAGE}"
+          AUTH_FILE="$(mktemp)"
+          podman login quay.io \
+            -u "${{ secrets.KONFLUX_QUAY_USERNAME }}" \
+            -p "${{ secrets.KONFLUX_QUAY_TOKEN }}" \
+            --authfile "${AUTH_FILE}"
+          PULL_SECRET="${AUTH_FILE}" hack/update-helm-chart.sh "${BUNDLE_IMAGE}"
+          rm -f "${AUTH_FILE}"
 
       - name: "Helm Chart Update: Create Pull Request"
         if: steps.helm_eligible.outputs.eligible == 'true'
