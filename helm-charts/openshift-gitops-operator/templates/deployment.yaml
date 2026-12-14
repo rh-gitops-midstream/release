@@ -37,6 +37,10 @@ spec:
               value: {{ if hasKey .Values.env "LABEL_SELECTOR" }}{{ index .Values.env "LABEL_SELECTOR" | quote }}{{ else }}""{{ end }}
             - name: DISABLE_CLUSTER_TLS_PROFILE
               value: {{ if hasKey .Values.env "DISABLE_CLUSTER_TLS_PROFILE" }}{{ index .Values.env "DISABLE_CLUSTER_TLS_PROFILE" | quote }}{{ else }}"false"{{ end }}
+            - name: ARGOCD_REDIS_IMAGE
+              value: {{ .Values.operatorImageEnv.ARGOCD_REDIS_IMAGE }}
+            - name: ARGOCD_REDIS_HA_IMAGE
+              value: {{ .Values.operatorImageEnv.ARGOCD_REDIS_HA_IMAGE }}
             - name: RELATED_IMAGE_ARGOCD_DEX_IMAGE
               value: {{ .Values.operatorImageEnv.ARGOCD_DEX_IMAGE }}
             - name: ARGOCD_DEX_IMAGE
@@ -53,10 +57,6 @@ spec:
               value: {{ .Values.operatorImageEnv.ARGOCD_REPOSERVER_IMAGE }}
             - name: RELATED_IMAGE_ARGOCD_REDIS_IMAGE
               value: {{ .Values.operatorImageEnv.ARGOCD_REDIS_IMAGE }}
-            - name: ARGOCD_REDIS_IMAGE
-              value: {{ .Values.operatorImageEnv.ARGOCD_REDIS_IMAGE }}
-            - name: ARGOCD_REDIS_HA_IMAGE
-              value: {{ .Values.operatorImageEnv.ARGOCD_REDIS_HA_IMAGE }}
             - name: RELATED_IMAGE_ARGOCD_REDIS_HA_PROXY_IMAGE
               value: {{ .Values.operatorImageEnv.ARGOCD_REDIS_HA_PROXY_IMAGE }}
             - name: ARGOCD_REDIS_HA_PROXY_IMAGE
