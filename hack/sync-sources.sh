@@ -27,6 +27,7 @@ for i in $(seq 0 $((count - 1))); do
 
   (
     cd "$path"
+    git remote set-url origin "$url"
     git fetch origin
     git checkout "$commit"
   )
