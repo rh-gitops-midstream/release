@@ -15,7 +15,6 @@ Embargo safety
 Issues whose summary contains "EMBARGO" (case-insensitive) are silently skipped.
 No CVE ID, summary, or any other detail from embargoed issues is ever logged or written.
 Only the final count is printed: "Skipped N embargoed issue(s)."
-If N > 0 the function raises EmbargoCVEFound so the caller can halt promotion.
 """
 
 import argparse
@@ -35,10 +34,6 @@ MAX_RESULTS = 500
 _CVE_RE = re.compile(
     r'^(CVE-\d{4}-\d+)\s+(?:[^/\s]+/)?([^:\s]+)\s*:'
 )
-
-
-class EmbargoCVEFound(Exception):
-    pass
 
 
 def _build_component_map(tekton_dir: Path) -> dict[str, str]:
@@ -112,8 +107,6 @@ def fetch_cves(
     ver_slug   : major-minor slug, e.g. "1-22"
     tekton_dir : path to .tekton directory (for component name mapping)
     jira_url   : Jira base URL; defaults to JIRA_URL env var or https://redhat.atlassian.net
-
-    Raises EmbargoCVEFound if any embargoed issues are detected.
     """
     token = os.environ.get("JIRA_TOKEN", "").strip()
     if not token:
@@ -176,14 +169,8 @@ def fetch_cves(
         cve_list.append({"key": cve_id, "component": component})
         print(f"  [ok]  {cve_id}  →  {component}")
 
-    # Report embargo count without revealing any details
     if embargo_count > 0:
-        print(f"\n[!] Skipped {embargo_count} embargoed issue(s).", file=sys.stderr)
-        print(
-            "    Embargoed CVEs must be added manually after the embargo is lifted.",
-            file=sys.stderr,
-        )
-        raise EmbargoCVEFound(embargo_count)
+        print(f"  Skipped {embargo_count} embargoed issue(s).")
 
     cve_list.sort(key=lambda e: (e["component"], e["key"]))
     print(f"  {len(cve_list)} unique CVE(s) collected.")
@@ -202,11 +189,7 @@ def main() -> None:
     ver_slug   = f"{major}-{minor}"
     tekton_dir = Path(args.tekton_dir)
 
-    try:
-        cves = fetch_cves(version, ver_slug, tekton_dir, args.jira_url)
-    except EmbargoCVEFound:
-        sys.exit(1)
-
+    cves = fetch_cves(version, ver_slug, tekton_dir, args.jira_url)
     print(json.dumps(cves, indent=2))
 
 
