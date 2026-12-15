@@ -53,12 +53,9 @@ def _build_component_map(tekton_dir: Path) -> dict[str, str]:
         image_m = image_re.search(text)
         if not (comp_m and image_m):
             continue
-        comp_name  = comp_m.group(1)           # e.g. "argocd-main"
+        comp_name  = comp_m.group(1)           # e.g. "argocd-main" or "argocd-1-21"
         image_repo = image_m.group(1)           # e.g. "argocd-rhel9"
-        # strip the branch/version suffix from the component label (last segment after final '-')
-        # "argocd-main" → "argocd", "gitops-operator-main" → "gitops-operator"
-        comp_stem = comp_name.rsplit("-", 1)[0]
-        mapping[image_repo] = comp_stem
+        mapping[image_repo] = comp_name
 
     return mapping
 
@@ -161,12 +158,16 @@ def fetch_cves(
         cve_id    = m.group(1)   # e.g. "CVE-2026-147505"
         image_repo = m.group(2)  # e.g. "argocd-rhel9"
 
-        comp_stem = comp_map.get(image_repo)
-        if comp_stem is None:
+        raw = comp_map.get(image_repo)
+        if raw is None:
             print(f"  [warn] {cve_id}: image '{image_repo}' not in component map — using 'unknown'")
-            comp_stem = "unknown"
-
-        component = f"{comp_stem}-{ver_slug}"
+            component = f"unknown-{ver_slug}"
+        elif raw.endswith(f"-{ver_slug}"):
+            # Release branch: label already includes version, e.g. "argocd-1-21"
+            component = raw
+        else:
+            # Main branch: label has branch suffix, e.g. "argocd-main" → "argocd-1-21"
+            component = raw.rsplit("-", 1)[0] + f"-{ver_slug}"
 
         key = (cve_id, component)
         if key in seen_cves:
