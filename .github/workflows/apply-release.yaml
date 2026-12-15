@@ -1,13 +1,25 @@
 name: Apply Release CRs
 
 on:
+  push:
+    branches:
+      - 'release-*'
+    paths:
+      - 'releases/*/staging/bundle-stage-release.yaml'
+      - 'releases/*/staging/chart-stage-release.yaml'
+
   workflow_dispatch:
+    inputs:
+      CANDIDATE:
+        description: 'Build candidate to apply to production (e.g. v1.22.7-1)'
+        required: true
+        type: string
 
 permissions: {}
 
 jobs:
   apply:
-    name: Apply release CRs to Konflux
+    name: Apply ${{ github.event_name == 'push' && 'staging' || 'production' }} release CRs
     runs-on: ubuntu-24.04
     timeout-minutes: 15
 
@@ -20,17 +32,52 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Detect newly added release files
+      - name: Detect and validate release files
         id: changed
         run: |
-          git diff --name-only --diff-filter=A HEAD~1 HEAD \
-            -- 'releases/*/staging/*-stage-release.yaml' \
-               'releases/*/production/*-prod-release.yaml' \
-            > added_release_files.txt
-          echo "Files to apply:"
-          cat added_release_files.txt
-          if [[ ! -s added_release_files.txt ]]; then
-            echo "No newly added release files — nothing to apply."
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            # Staging auto-apply: pick up newly added bundle/chart staging CRs.
+            # cli-stage-release.yaml is intentionally excluded.
+            git diff --name-only --diff-filter=A HEAD~1 HEAD \
+              -- 'releases/*/staging/bundle-stage-release.yaml' \
+                 'releases/*/staging/chart-stage-release.yaml' \
+              > release_files.txt
+            echo "Staging files to apply:"
+            cat release_files.txt
+
+          else
+            # Production manual apply: validate CANDIDATE against release files.
+            CANDIDATE="${{ inputs.CANDIDATE }}"
+            BUILD_VER="${CANDIDATE#v}"          # e.g. 1.22.7-1
+            VERSION="${BUILD_VER%-*}"           # e.g. 1.22.7
+            BUILD_VER_SLUG="${BUILD_VER//./-}"  # e.g. 1-22-7-1
+            EXPECTED_SNAPSHOT="gitops-${BUILD_VER_SLUG}-snapshot"
+
+            echo "CANDIDATE:         ${CANDIDATE}"
+            echo "VERSION:           ${VERSION}"
+            echo "Expected snapshot: ${EXPECTED_SNAPSHOT}"
+
+            shopt -s nullglob
+            files=( releases/"${VERSION}"/production/*-prod-release.yaml )
+            if [[ ${#files[@]} -eq 0 ]]; then
+              echo "[error] No production release files found under releases/${VERSION}/production/"
+              exit 1
+            fi
+
+            # Safety gate: snapshot name in the release files must match the CANDIDATE.
+            if ! grep -qF "snapshot: ${EXPECTED_SNAPSHOT}" "${files[@]}"; then
+              echo "[error] Production files for ${VERSION} do not reference snapshot '${EXPECTED_SNAPSHOT}'"
+              echo "        CANDIDATE '${CANDIDATE}' does not match the promoted build."
+              exit 1
+            fi
+
+            printf '%s\n' "${files[@]}" > release_files.txt
+            echo "Production files to apply:"
+            cat release_files.txt
+          fi
+
+          if [[ ! -s release_files.txt ]]; then
+            echo "No release files — nothing to apply."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -59,4 +106,4 @@ jobs:
             [[ -z "$f" ]] && continue
             echo "Applying: $f"
             kubectl create -f "$f"
-          done < added_release_files.txt
+          done < release_files.txt
