@@ -10,23 +10,16 @@ on:
 
   workflow_dispatch:
     inputs:
-      TARGET:
-        description: 'Apply target'
-        required: true
-        type: choice
-        options:
-          - staging
-          - production
       CANDIDATE:
-        description: 'Build candidate (e.g. v1.22.7-1) — required for production'
-        required: false
+        description: 'Build candidate to apply to production (e.g. v1.22.7-1)'
+        required: true
         type: string
 
 permissions: {}
 
 jobs:
   apply:
-    name: Apply ${{ github.event_name == 'push' && 'staging' || inputs.TARGET }} release CRs
+    name: Apply ${{ github.event_name == 'push' && 'staging' || 'production' }} release CRs
     runs-on: ubuntu-24.04
     timeout-minutes: 15
 
@@ -58,32 +51,19 @@ jobs:
       - name: Detect and validate release files
         id: changed
         run: |
-          TARGET="${{ github.event_name == 'push' && 'staging' || inputs.TARGET }}"
-
-          if [[ "$TARGET" == "staging" ]]; then
-            if [[ "${{ github.event_name }}" == "push" ]]; then
-              # Auto-apply: only files changed in this push.
-              # cli-stage-release.yaml is intentionally excluded.
-              git diff --name-only --diff-filter=AM HEAD~1 HEAD \
-                -- 'releases/*/staging/bundle-stage-release.yaml' \
-                   'releases/*/staging/chart-stage-release.yaml' \
-                > release_files.txt
-            else
-              # Manual staging apply: list all current staging CRs.
-              shopt -s nullglob
-              files=( releases/*/staging/bundle-stage-release.yaml releases/*/staging/chart-stage-release.yaml )
-              printf '%s\n' "${files[@]}" > release_files.txt
-            fi
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            # Staging auto-apply: pick up changed bundle/chart staging CRs.
+            # cli-stage-release.yaml is intentionally excluded.
+            git diff --name-only --diff-filter=AM HEAD~1 HEAD \
+              -- 'releases/*/staging/bundle-stage-release.yaml' \
+                 'releases/*/staging/chart-stage-release.yaml' \
+              > release_files.txt
             echo "Staging files to apply:"
             cat release_files.txt
 
           else
             # Production manual apply: validate CANDIDATE against release files.
             CANDIDATE="${{ inputs.CANDIDATE }}"
-            if [[ -z "$CANDIDATE" ]]; then
-              echo "[error] CANDIDATE is required for production apply."
-              exit 1
-            fi
             BUILD_VER="${CANDIDATE#v}"          # e.g. 1.22.7-1
             VERSION="${BUILD_VER%-*}"           # e.g. 1.22.7
             BUILD_VER_SLUG="${BUILD_VER//./-}"  # e.g. 1-22-7-1
