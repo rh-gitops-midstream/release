@@ -7,6 +7,15 @@ spec:
   data:
     releaseNotes:
       type: RHSA
+      cves:
+      - key: CVE-2026-105802
+        component: argocd-1-21
+      - key: CVE-2026-77299
+        component: argocd-agent-1-21
+      - key: CVE-2026-78661
+        component: gitops-1-21
+      - key: CVE-2026-78661
+        component: gitops-operator-1-21
   gracePeriodDays: 30
   releasePlan: gitops-1-21-stage
   snapshot: gitops-1-21-11-1-snapshot
