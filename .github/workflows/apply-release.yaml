@@ -34,9 +34,25 @@ jobs:
       contents: read
 
     steps:
+      - name: Resolve target branch
+        id: branch
+        run: |
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            echo "ref=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          else
+            CANDIDATE="${{ inputs.CANDIDATE }}"
+            MAJOR_MINOR=$(echo "$CANDIDATE" | grep -oP '\d+\.\d+' | head -n1)
+            if [[ -z "$MAJOR_MINOR" ]]; then
+              echo "[error] Cannot derive branch from CANDIDATE='${CANDIDATE}'. Expected format: v1.22.5-1"
+              exit 1
+            fi
+            echo "ref=release-${MAJOR_MINOR}" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout code
         uses: actions/checkout@8410ad0602e1e429cee44a835ae9f77f654a6694 # v4.0.0
         with:
+          ref: ${{ steps.branch.outputs.ref }}
           fetch-depth: 2
 
       - name: Detect and validate release files
