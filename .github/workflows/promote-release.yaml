@@ -142,6 +142,8 @@ jobs:
 
       - name: Promote to staging
         if: inputs.TARGET == 'staging'
+        env:
+          JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
         run: |
           ARGS=(staging --candidate "${{ inputs.CANDIDATE }}")
           [[ -n "${{ inputs.ADVISORY_TYPE }}" ]] && ARGS+=(--advisory-type "${{ inputs.ADVISORY_TYPE }}")
