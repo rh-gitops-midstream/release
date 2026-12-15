@@ -25,7 +25,6 @@ _cve_spec = importlib.util.spec_from_file_location(
 _cve_mod = importlib.util.module_from_spec(_cve_spec)
 _cve_spec.loader.exec_module(_cve_mod)
 fetch_cves = _cve_mod.fetch_cves
-EmbargoCVEFound = _cve_mod.EmbargoCVEFound
 
 NAMESPACE = "rh-openshift-gitops-tenant"
 POLL_INTERVAL = 15   # seconds between snapshot status polls
@@ -271,12 +270,7 @@ def cmd_staging(candidate: str, advisory_type: str = "",
     if "containers" in components:
         major, minor = version.split(".")[:2]
         ver_slug = f"{major}-{minor}"
-        try:
-            cves = fetch_cves(version, ver_slug, tekton_dir=Path(".tekton"))
-        except EmbargoCVEFound:
-            print("[error] Halting staging promotion: embargoed CVEs must be handled before promoting.",
-                  file=sys.stderr)
-            sys.exit(1)
+        cves = fetch_cves(version, ver_slug, tekton_dir=Path(".tekton"))
         # Auto-upgrade advisory to RHSA when CVEs are present and no explicit type was given
         if cves and not advisory_type:
             advisory = "RHSA"
