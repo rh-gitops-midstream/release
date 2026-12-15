@@ -1,0 +1,21 @@
+apiVersion: appstudio.redhat.com/v1alpha1
+kind: ReleasePlan
+metadata:
+  name: gitops-1-21-pre-release-clis-prod
+  namespace: rh-openshift-gitops-tenant
+  labels:
+    release.appstudio.openshift.io/auto-release: "false"
+    release.appstudio.openshift.io/standing-attribution: "true"
+    release.appstudio.openshift.io/releasePlanAdmission: "gitops-pre-release-clis-prod"
+    release.appstudio.openshift.io/author: sghadi1203
+spec:
+  application: "gitops-1-21"
+  target: rhtap-releng-tenant
+  data:
+    releaseNotes:
+      synopsis: "Red Hat OpenShift GitOps pre-release  CLI tools"
+      topic: "Red Hat OpenShift GitOps pre-release CLI tools"
+      description: "An update is now available for the pre-release version of Red Hat OpenShift GitOps CLI tools"
+      solution: "This update will provide the latest pre-release version of Red Hat OpenShift GitOps CLI tools"
+      references:
+        - https://developers.redhat.com/content-gateway/rest/browse/pub/cgw/openshift-gitops/pre-release/
