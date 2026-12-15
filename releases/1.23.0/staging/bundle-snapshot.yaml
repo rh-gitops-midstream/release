@@ -1,0 +1,128 @@
+apiVersion: appstudio.redhat.com/v1alpha1
+kind: Snapshot
+metadata:
+  name: gitops-1-23-0-7-snapshot
+  namespace: rh-openshift-gitops-tenant
+spec:
+  application: gitops-1-23
+  artifacts: {}
+  components:
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/argocd-promoter-extension-rhel9@sha256:63509bbac20244f9aa722c62dcbd45116953a8160a0acd887fa36073105436c5
+    name: argocd-promoter-extension-1-23
+    source:
+      git:
+        dockerfileUrl: containers/argocd-promoter-extension/Dockerfile
+        revision: b2b4636446c5f76b03abe8480ac0e540a1d589d9
+        url: https://github.com/rh-gitops-midstream/release.git
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/gitops-operator-bundle@sha256:c5d4f58a3b893ac5d373847e2e09762ec4bac2fde806309b45c6d6c96b317bed
+    name: gitops-operator-bundle-1-23
+    source:
+      git:
+        revision: 0a98cea5b067cb1332e75f59ff7582d2cc569509
+        url: https://github.com/rh-gitops-midstream/release
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/gitops-rhel9-operator@sha256:d802206cca722db232b920ce59dd3bf4eacd612f65dbffb139f58bda12fa612d
+    name: gitops-operator-1-23
+    source:
+      git:
+        dockerfileUrl: containers/gitops-operator/Dockerfile
+        revision: b2b4636446c5f76b03abe8480ac0e540a1d589d9
+        url: https://github.com/rh-gitops-midstream/release.git
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/argo-rollouts-rhel9@sha256:f5f448dfa9c912b65c43d6991ce83b8831f15f7109ec0db2f8080a5f791e0b65
+    name: argo-rollouts-1-23
+    source:
+      git:
+        dockerfileUrl: containers/argo-rollouts/Dockerfile
+        revision: b2b4636446c5f76b03abe8480ac0e540a1d589d9
+        url: https://github.com/rh-gitops-midstream/release.git
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/gitops-rhel9@sha256:364e8b53517a455208f67d9ace990faff653fa150aa029fe85761b3f7a0a7d9f
+    name: gitops-1-23
+    source:
+      git:
+        dockerfileUrl: containers/gitops/Dockerfile
+        revision: b2b4636446c5f76b03abe8480ac0e540a1d589d9
+        url: https://github.com/rh-gitops-midstream/release.git
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/argocd-image-updater-rhel9@sha256:be8faba21ef7aebc09041aa5fd9dbeacb49f6c6232a0c48ad30913d90a3267f1
+    name: argocd-image-updater-1-23
+    source:
+      git:
+        dockerfileUrl: containers/argocd-image-updater/Dockerfile
+        revision: b2b4636446c5f76b03abe8480ac0e540a1d589d9
+        url: https://github.com/rh-gitops-midstream/release.git
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/console-plugin-4-18-rhel9@sha256:a9f70de8698f479309a1f3f418d176b045a0cd7d0f8b6ff93f243fa2bbdf0214
+    name: console-plugin-4-18-1-23
+    source:
+      git:
+        dockerfileUrl: containers/console-plugin-4-18/Dockerfile
+        revision: b2b4636446c5f76b03abe8480ac0e540a1d589d9
+        url: https://github.com/rh-gitops-midstream/release.git
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/gitops-ai-controller-rhel9@sha256:dd99fe9117654d9454368bb2aafcfe8d577cc967c8ca98a0b6a0f5734c157bbe
+    name: gitops-ai-controller-1-23
+    source:
+      git:
+        dockerfileUrl: containers/gitops-ai-controller/Dockerfile
+        revision: b2b4636446c5f76b03abe8480ac0e540a1d589d9
+        url: https://github.com/rh-gitops-midstream/release.git
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/argocd-rhel9@sha256:f2f5e815b1f5e69c399344063b94118c0e8942a0af6a359dab0f3af181477e04
+    name: argocd-1-23
+    source:
+      git:
+        dockerfileUrl: containers/argocd/Dockerfile
+        revision: b2b4636446c5f76b03abe8480ac0e540a1d589d9
+        url: https://github.com/rh-gitops-midstream/release.git
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/dex-rhel9@sha256:a934d389db1e7041db22e568acee05af9fb757ce84120eb4f8ced25fe371fd9d
+    name: dex-1-23
+    source:
+      git:
+        dockerfileUrl: containers/dex/Dockerfile
+        revision: b2b4636446c5f76b03abe8480ac0e540a1d589d9
+        url: https://github.com/rh-gitops-midstream/release.git
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/console-plugin-rhel9@sha256:3164370ced71db97ddae27a54a6057a6818fc96aea947880024af4b7a7ab0ce7
+    name: console-plugin-1-23
+    source:
+      git:
+        dockerfileUrl: containers/console-plugin/Dockerfile
+        revision: b2b4636446c5f76b03abe8480ac0e540a1d589d9
+        url: https://github.com/rh-gitops-midstream/release.git
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/argocd-agent-rhel9@sha256:d83828d7e82c3511aaa29c0c521ddac53da7c477d4e78c01a1fa74d62926607d
+    name: argocd-agent-1-23
+    source:
+      git:
+        dockerfileUrl: containers/argocd-agent/Dockerfile
+        revision: b2b4636446c5f76b03abe8480ac0e540a1d589d9
+        url: https://github.com/rh-gitops-midstream/release.git
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/must-gather-rhel9@sha256:b47edda5aa8462603a6b35e761221ee5f91ef074e3fb65244d81c8e4cacc10e8
+    name: must-gather-1-23
+    source:
+      git:
+        dockerfileUrl: containers/must-gather/Dockerfile
+        revision: b2b4636446c5f76b03abe8480ac0e540a1d589d9
+        url: https://github.com/rh-gitops-midstream/release.git
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/gitops-promoter-rhel9@sha256:c7c86ff9605262b4121bd61714c71e912c61a48797c78132e6f6444ee4b5afef
+    name: gitops-promoter-1-23
+    source:
+      git:
+        dockerfileUrl: containers/gitops-promoter/Dockerfile
+        revision: b2b4636446c5f76b03abe8480ac0e540a1d589d9
+        url: https://github.com/rh-gitops-midstream/release.git
+  - containerImage: 
+      quay.io/redhat-user-workloads/rh-openshift-gitops-tenant/argocd-extensions-rhel9@sha256:0097f6f9cddffbc002b62134a30a3e55ea2098b4c24e875128c1922b00270dcc
+    name: argocd-extensions-1-23
+    source:
+      git:
+        dockerfileUrl: containers/argocd-extensions/Dockerfile
+        revision: b2b4636446c5f76b03abe8480ac0e540a1d589d9
+        url: https://github.com/rh-gitops-midstream/release.git
