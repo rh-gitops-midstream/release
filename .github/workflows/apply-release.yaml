@@ -38,7 +38,7 @@ jobs:
           if [[ "${{ github.event_name }}" == "push" ]]; then
             # Staging auto-apply: pick up newly added bundle/chart staging CRs.
             # cli-stage-release.yaml is intentionally excluded.
-            git diff --name-only --diff-filter=A HEAD~1 HEAD \
+            git diff --name-only --diff-filter=AM HEAD~1 HEAD \
               -- 'releases/*/staging/bundle-stage-release.yaml' \
                  'releases/*/staging/chart-stage-release.yaml' \
               > release_files.txt
