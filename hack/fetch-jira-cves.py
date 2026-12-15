@@ -63,11 +63,17 @@ def _build_component_map(tekton_dir: Path) -> dict[str, str]:
     return mapping
 
 
-def _jira_search(jql: str, token: str, jira_url: str) -> list[dict]:
+def _jira_search(jql: str, token: str, jira_url: str, email: str = "") -> list[dict]:
     """Call Jira REST API /search and return all matching issues."""
-    base = f"{jira_url.rstrip('/')}/rest/api/2/search"
+    import base64 as _b64
+    base = f"{jira_url.rstrip('/')}/rest/api/3/search/jql"
     issues: list[dict] = []
     start_at = 0
+
+    if email:
+        auth_header = "Basic " + _b64.b64encode(f"{email}:{token}".encode()).decode()
+    else:
+        auth_header = f"Bearer {token}"
 
     while True:
         params = urllib.parse.urlencode({
@@ -78,7 +84,7 @@ def _jira_search(jql: str, token: str, jira_url: str) -> list[dict]:
         })
         req = urllib.request.Request(
             f"{base}?{params}",
-            headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+            headers={"Authorization": auth_header, "Accept": "application/json"},
         )
         with urllib.request.urlopen(req, timeout=30) as resp:
             data = json.loads(resp.read())
@@ -112,6 +118,7 @@ def fetch_cves(
     if not token:
         print("[warn] JIRA_TOKEN not set — skipping CVE fetch.", file=sys.stderr)
         return []
+    email = os.environ.get("JIRA_EMAIL", "").strip()
 
     url = jira_url or os.environ.get("JIRA_URL", JIRA_URL_DEFAULT)
 
@@ -125,7 +132,7 @@ def fetch_cves(
 
     print(f"Fetching CVEs from Jira for fixVersion={version} ...", flush=True)
     try:
-        issues = _jira_search(jql, token, url)
+        issues = _jira_search(jql, token, url, email)
     except Exception as exc:
         print(f"[warn] Jira query failed: {exc} — skipping CVE fetch.", file=sys.stderr)
         return []
