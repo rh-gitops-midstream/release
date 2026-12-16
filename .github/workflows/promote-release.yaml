@@ -182,7 +182,7 @@ jobs:
           else
             TITLE="chore(release): promote to production [${VERSION}]"
             ADD_PATH="releases/${VERSION}/production/"
-            BODY="Copies release CRs from staging into \`releases/${VERSION}/production/\`. Merging this PR will automatically apply the production release CRs to the Konflux cluster."
+            BODY="Copies release CRs from staging into \`releases/${VERSION}/production/\`. Merging this PR will trigger the production apply workflow — a reviewer must approve the deployment in the GitHub Actions **production** environment before the CRs are applied to the Konflux cluster."
           fi
 
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
