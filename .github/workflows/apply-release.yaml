@@ -8,6 +8,7 @@ on:
       - 'releases/*/staging/bundle-stage-release.yaml'
       - 'releases/*/staging/chart-stage-release.yaml'
       - 'releases/*/production/bundle-prod-release.yaml'
+      - 'releases/*/production/cli-prod-release.yaml'
       - 'releases/*/production/chart-prod-release.yaml'
 
   workflow_dispatch:
@@ -51,6 +52,7 @@ jobs:
                'releases/*/staging/chart-stage-release.yaml')
           production=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD \
             -- 'releases/*/production/bundle-prod-release.yaml' \
+               'releases/*/production/cli-prod-release.yaml' \
                'releases/*/production/chart-prod-release.yaml')
           echo "staging=$([[ -n "$staging" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "production=$([[ -n "$production" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
@@ -188,6 +190,7 @@ jobs:
           if [[ "${{ github.event_name }}" == "push" ]]; then
             git diff --name-only --diff-filter=AM HEAD~1 HEAD \
               -- 'releases/*/production/bundle-prod-release.yaml' \
+                 'releases/*/production/cli-prod-release.yaml' \
                  'releases/*/production/chart-prod-release.yaml' \
               > release_files.txt
             echo "Production files to apply:"
