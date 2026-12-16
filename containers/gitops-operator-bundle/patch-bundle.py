@@ -188,6 +188,44 @@ with METADATA_FILE.open("w") as file:
     yaml.dump(metadata, file)
 print(">>> Metadata file patched successfully.")
 
+# --- Drop the conversion stanza from the ArgoCD CRD ---
+#
+# Upstream's bundle ships argocds.argoproj.io with kubebuilder's conversion stanza (service
+# openshift-gitops-operator-webhook-service, no caBundle). That stanza is for non-OLM installs. Under
+# OLM the CSV's ConversionWebhook webhookdefinition owns spec.conversion: when OLM installs the CSV it
+# writes its own Service (openshift-gitops-operator-controller-manager-service) and CA into the CRD.
+#
+# Shipping the kubebuilder stanza in the bundle makes upgrades fragile. On an upgrade catalog-operator
+# applies the new CRD first, and olm-operator only rewrites spec.conversion once the new CSV installs.
+# If the upgrade is interrupted between the two (seen on a test hub when catalog-operator was killed),
+# the CRD is left pointing at the kubebuilder Service, whose name the OLM-issued certificate does not
+# cover. Every retry then fails validating the existing ArgoCD CRs ("conversion webhook ... x509:
+# certificate is valid for ...-controller-manager-service ..., not ...-webhook-service"), the InstallPlan
+# fails and the upgrade can never finish without manual surgery.
+#
+# Without the stanza the bundle CRD defaults to strategy None for that window, so a retry can always
+# proceed, and OLM still sets the webhook when the CSV installs. Removed as text, not by re-dumping the
+# YAML, so the rest of the generated CRD stays byte-identical to upstream's.
+ARGOCD_CRD_FILE = REPO_ROOT / "containers/gitops-operator-bundle/bundle/manifests/argoproj.io_argocds.yaml"
+print(f"Removing spec.conversion from {ARGOCD_CRD_FILE}")
+crd_lines = ARGOCD_CRD_FILE.read_text().splitlines(keepends=True)
+out, skipping = [], False
+for line in crd_lines:
+    if line.rstrip("\n") == "  conversion:":
+        skipping = True
+        continue
+    if skipping and (line.startswith("    ") or line.startswith("  - ") or not line.strip()):
+        continue
+    skipping = False
+    out.append(line)
+ARGOCD_CRD_FILE.write_text("".join(out))
+with ARGOCD_CRD_FILE.open() as file:
+    crd_check = yaml.load(file)
+if 'conversion' in crd_check['spec'] or crd_check['spec'].get('group') != 'argoproj.io' or not crd_check['spec'].get('versions'):
+    print("[error] failed to remove spec.conversion cleanly from the ArgoCD CRD")
+    sys.exit(1)
+print(">>> ArgoCD CRD conversion stanza removed (OLM sets it when the CSV installs).")
+
 # --- Patch CSV ---
 
 print(f"Patching CSV file: {CSV_FILE}")
