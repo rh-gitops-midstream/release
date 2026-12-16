@@ -6,7 +6,7 @@ metadata:
 spec:
   data:
     releaseNotes:
-      type: RHSA
+      type: RHEA
   gracePeriodDays: 30
   releasePlan: gitops-1-23-cli-stage
   snapshot: gitops-1-23-0-8-cli-snapshot
