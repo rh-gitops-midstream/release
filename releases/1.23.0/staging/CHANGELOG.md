@@ -1,11 +1,11 @@
 # Changelog for v1.23.0-8
 
 **Release version:** `1.23.0`  
-**Previous operator release:** `openshift-gitops-operator.v1.22.6`  
+**Previous operator release:** `openshift-gitops-operator.v1.22.7`  
 **Previous build candidate:** `v1.23.0-7`  
 **Konflux snapshot:** `gitops-1-23-0-8-snapshot`  
 
-## Changes from previous release (v1.22.6)
+## Changes from previous release (v1.22.7)
 
 | Component | Ref | Diff | Auto-update |
 |-----------|-----|------|-------------|
