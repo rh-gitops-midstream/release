@@ -8,5 +8,5 @@ spec:
     releaseNotes:
       type: RHEA
   gracePeriodDays: 30
-  releasePlan: gitops-1-23-cli-prod
+  releasePlan: gitops-1-23-clis-prod
   snapshot: gitops-1-23-0-8-cli-snapshot
