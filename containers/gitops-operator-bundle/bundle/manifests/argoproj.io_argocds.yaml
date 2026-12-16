@@ -6,17 +6,6 @@ metadata:
   creationTimestamp: null
   name: argocds.argoproj.io
 spec:
-  conversion:
-    strategy: Webhook
-    webhook:
-      clientConfig:
-        service:
-          name: openshift-gitops-operator-webhook-service
-          namespace: openshift-gitops-operator
-          path: /convert
-      conversionReviewVersions:
-      - v1alpha1
-      - v1beta1
   group: argoproj.io
   names:
     kind: ArgoCD
