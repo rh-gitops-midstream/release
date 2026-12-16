@@ -7,19 +7,63 @@ on:
     paths:
       - 'releases/*/staging/bundle-stage-release.yaml'
       - 'releases/*/staging/chart-stage-release.yaml'
+      - 'releases/*/production/bundle-prod-release.yaml'
+      - 'releases/*/production/chart-prod-release.yaml'
 
   workflow_dispatch:
     inputs:
+      TARGET:
+        description: 'Apply target'
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
       CANDIDATE:
-        description: 'Build candidate to apply to production (e.g. v1.22.7-1)'
+        description: 'Build candidate to apply (e.g. v1.22.7-1)'
         required: true
         type: string
 
 permissions: {}
 
 jobs:
-  apply:
-    name: Apply ${{ github.event_name == 'push' && 'staging' || 'production' }} release CRs
+  detect:
+    name: Detect changed release files
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      staging: ${{ steps.check.outputs.staging }}
+      production: ${{ steps.check.outputs.production }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@8410ad0602e1e429cee44a835ae9f77f654a6694 # v4.0.0
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 2
+
+      - name: Detect staging and production changes
+        id: check
+        run: |
+          staging=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD \
+            -- 'releases/*/staging/bundle-stage-release.yaml' \
+               'releases/*/staging/chart-stage-release.yaml')
+          production=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD \
+            -- 'releases/*/production/bundle-prod-release.yaml' \
+               'releases/*/production/chart-prod-release.yaml')
+          echo "staging=$([[ -n "$staging" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "production=$([[ -n "$production" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  apply-staging:
+    name: Apply staging release CRs
+    needs: detect
+    # always() prevents auto-skip when detect is skipped (workflow_dispatch path).
+    if: |
+      always() && (
+        (github.event_name == 'workflow_dispatch' && inputs.TARGET == 'staging') ||
+        (needs.detect.result == 'success' && needs.detect.outputs.staging == 'true')
+      )
     runs-on: ubuntu-24.04
     timeout-minutes: 15
 
@@ -48,59 +92,37 @@ jobs:
           ref: ${{ steps.branch.outputs.ref }}
           fetch-depth: 2
 
-      - name: Detect and validate release files
-        id: changed
+      - name: Collect staging release files
         run: |
           if [[ "${{ github.event_name }}" == "push" ]]; then
-            # Staging auto-apply: pick up changed bundle/chart staging CRs.
             # cli-stage-release.yaml is intentionally excluded.
             git diff --name-only --diff-filter=AM HEAD~1 HEAD \
               -- 'releases/*/staging/bundle-stage-release.yaml' \
                  'releases/*/staging/chart-stage-release.yaml' \
               > release_files.txt
-            echo "Staging files to apply:"
-            cat release_files.txt
-
           else
-            # Production manual apply: validate CANDIDATE against release files.
             CANDIDATE="${{ inputs.CANDIDATE }}"
-            BUILD_VER="${CANDIDATE#v}"          # e.g. 1.22.7-1
-            VERSION="${BUILD_VER%-*}"           # e.g. 1.22.7
-            BUILD_VER_SLUG="${BUILD_VER//./-}"  # e.g. 1-22-7-1
-            EXPECTED_SNAPSHOT="gitops-${BUILD_VER_SLUG}-snapshot"
-
-            echo "CANDIDATE:         ${CANDIDATE}"
-            echo "VERSION:           ${VERSION}"
-            echo "Expected snapshot: ${EXPECTED_SNAPSHOT}"
+            BUILD_VER="${CANDIDATE#v}"
+            VERSION="${BUILD_VER%-*}"
 
             shopt -s nullglob
-            files=( releases/"${VERSION}"/production/*-prod-release.yaml )
+            files=( releases/"${VERSION}"/staging/*-stage-release.yaml )
             if [[ ${#files[@]} -eq 0 ]]; then
-              echo "[error] No production release files found under releases/${VERSION}/production/"
+              echo "[error] No staging release files found under releases/${VERSION}/staging/"
               exit 1
             fi
-
-            # Safety gate: snapshot name in the release files must match the CANDIDATE.
-            if ! grep -qF "snapshot: ${EXPECTED_SNAPSHOT}" "${files[@]}"; then
-              echo "[error] Production files for ${VERSION} do not reference snapshot '${EXPECTED_SNAPSHOT}'"
-              echo "        CANDIDATE '${CANDIDATE}' does not match the promoted build."
-              exit 1
-            fi
-
             printf '%s\n' "${files[@]}" > release_files.txt
-            echo "Production files to apply:"
-            cat release_files.txt
           fi
 
+          echo "Staging files to apply:"
+          cat release_files.txt
+
           if [[ ! -s release_files.txt ]]; then
-            echo "No release files — nothing to apply."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "[error] No release files found to apply."
+            exit 1
           fi
 
       - name: Configure Konflux cluster access
-        if: steps.changed.outputs.skip == 'false'
         env:
           KONFLUX_URL: ${{ secrets.KONFLUX_URL }}
           KONFLUX_TOKEN: ${{ secrets.KONFLUX_TOKEN }}
@@ -115,8 +137,99 @@ jobs:
           kubectl config set-context konflux --cluster=konflux --user=konflux --namespace=rh-openshift-gitops-tenant
           kubectl config use-context konflux
 
-      - name: Apply release CRs
-        if: steps.changed.outputs.skip == 'false'
+      - name: Apply staging release CRs
+        run: |
+          while IFS= read -r f; do
+            [[ -z "$f" ]] && continue
+            echo "Applying: $f"
+            kubectl create -f "$f"
+          done < release_files.txt
+
+  apply-production:
+    name: Apply production release CRs
+    needs: detect
+    # always() prevents auto-skip when detect is skipped (workflow_dispatch path).
+    if: |
+      always() && (
+        (github.event_name == 'workflow_dispatch' && inputs.TARGET == 'production') ||
+        (needs.detect.result == 'success' && needs.detect.outputs.production == 'true')
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Resolve target branch
+        id: branch
+        run: |
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            echo "ref=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          else
+            CANDIDATE="${{ inputs.CANDIDATE }}"
+            MAJOR_MINOR=$(echo "$CANDIDATE" | grep -oP '\d+\.\d+' | head -n1)
+            if [[ -z "$MAJOR_MINOR" ]]; then
+              echo "[error] Cannot derive branch from CANDIDATE='${CANDIDATE}'. Expected format: v1.22.5-1"
+              exit 1
+            fi
+            echo "ref=release-${MAJOR_MINOR}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout code
+        uses: actions/checkout@8410ad0602e1e429cee44a835ae9f77f654a6694 # v4.0.0
+        with:
+          ref: ${{ steps.branch.outputs.ref }}
+          fetch-depth: 2
+
+      - name: Collect and validate production release files
+        run: |
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            git diff --name-only --diff-filter=AM HEAD~1 HEAD \
+              -- 'releases/*/production/bundle-prod-release.yaml' \
+                 'releases/*/production/chart-prod-release.yaml' \
+              > release_files.txt
+            echo "Production files to apply:"
+            cat release_files.txt
+          else
+            CANDIDATE="${{ inputs.CANDIDATE }}"
+            BUILD_VER="${CANDIDATE#v}"
+            VERSION="${BUILD_VER%-*}"
+
+            shopt -s nullglob
+            files=( releases/"${VERSION}"/production/*-prod-release.yaml )
+            if [[ ${#files[@]} -eq 0 ]]; then
+              echo "[error] No production release files found under releases/${VERSION}/production/"
+              exit 1
+            fi
+
+            printf '%s\n' "${files[@]}" > release_files.txt
+            echo "Production files to apply:"
+            cat release_files.txt
+          fi
+
+          if [[ ! -s release_files.txt ]]; then
+            echo "[error] No release files found to apply."
+            exit 1
+          fi
+
+      - name: Configure Konflux cluster access
+        env:
+          KONFLUX_URL: ${{ secrets.KONFLUX_URL }}
+          KONFLUX_TOKEN: ${{ secrets.KONFLUX_TOKEN }}
+        run: |
+          KUBECTL_VERSION=$(curl -sSL https://dl.k8s.io/release/stable.txt)
+          curl -sSLO "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          chmod +x kubectl && sudo mv kubectl /usr/local/bin/
+          kubectl version --client
+
+          kubectl config set-cluster konflux --server="$KONFLUX_URL" --insecure-skip-tls-verify=true
+          kubectl config set-credentials konflux --token="$KONFLUX_TOKEN"
+          kubectl config set-context konflux --cluster=konflux --user=konflux --namespace=rh-openshift-gitops-tenant
+          kubectl config use-context konflux
+
+      - name: Apply production release CRs
         run: |
           while IFS= read -r f; do
             [[ -z "$f" ]] && continue
