@@ -1125,7 +1125,7 @@ spec:
   maturity: GA
   provider:
     name: Red Hat Inc
-  replaces: "openshift-gitops-operator.v1.22.6"
+  replaces: "openshift-gitops-operator.v1.22.7"
   version: 1.23.0
   webhookdefinitions:
     - admissionReviewVersions:
