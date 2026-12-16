@@ -24,13 +24,13 @@ COPY sources/gitops-operator /workspace
 WORKDIR /workspace
 ARG VERBOSE=2
 ENV GOFLAGS="-mod=mod"
-ENV CGO_ENABLED=1
+ENV CGO_ENABLED=0
 ENV GOEXPERIMENT=strictfipsruntime
 ENV GOOS=linux
 RUN go mod download
 RUN go build -tags strictfipsruntime -o bin/manager ./cmd/main.go
     
-FROM registry.access.redhat.com/ubi9/ubi-minimal
+FROM registry.access.redhat.com/ubi9/ubi-micro
 
 ENV LANG=en_US.utf8
 

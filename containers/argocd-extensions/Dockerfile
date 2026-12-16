@@ -34,6 +34,38 @@ COPY containers/argocd-extensions/extensions-Rollout.js resources/extension-Roll
 RUN tar cvf dist/extension.tar resources
 
 ####################################################################################################
+# Intermediate image to install packages into ubi9-micro rootfs
+####################################################################################################
+FROM registry.access.redhat.com/ubi9/ubi-minimal:latest AS package-builder
+
+# Create a directory to hold the ubi9-micro filesystem
+RUN mkdir -p /mnt/rootfs
+
+# Copy the base filesystem from ubi9-micro into the builder
+# Note: Using COPY --from directly in the RUN or copying via an intermediate stage
+COPY --from=registry.access.redhat.com/ubi9/ubi-micro:latest / /mnt/rootfs
+
+# Install git-core and tzdata into the /mnt/rootfs directory
+RUN microdnf install \
+    --installroot /mnt/rootfs \
+    --releasever 9 \
+    --config=/etc/dnf/dnf.conf \
+    --noplugins \
+    --setopt=reposdir=/etc/yum.repos.d \
+    --setopt=varsdir=/etc/dnf/vars \
+    --setopt=cachedir=/tmp/dnf-cache \
+    --setopt install_weak_deps=0 \
+    --setopt tsflags=nodocs \
+    -y \
+    jq \
+    file \
+    shadow-utils \
+    tar \
+    && \
+    rm -rf /mnt/rootfs/var/cache/* /mnt/rootfs/var/log/* /mnt/rootfs/tmp/*
+
+
+####################################################################################################
 # Final Image
 ####################################################################################################
 FROM registry.access.redhat.com/ubi9/ubi-minimal
@@ -42,7 +74,8 @@ ARG USER=ext-installer
 ARG CI_ROLLOUT_EXTENSION_VERSION
 ENV HOME=/home/$USER
 
-RUN microdnf install -y file jq shadow-utils tar && microdnf clean all
+# Copy the modified root filesystem over the clean ubi9-micro base
+COPY --from=package-builder /mnt/rootfs /
 
 WORKDIR $HOME
 
