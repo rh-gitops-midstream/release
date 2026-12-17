@@ -7,6 +7,7 @@ Usage:
 """
 
 import argparse
+import importlib.util
 import io
 import json
 import shutil
@@ -15,7 +16,15 @@ import sys
 import time
 from pathlib import Path
 
-from ruamel.yaml import YAML, CommentedMap
+from ruamel.yaml import YAML, CommentedMap, CommentedSeq
+
+# Import fetch-jira-cves from the same directory (hyphens in filename require importlib)
+_cve_spec = importlib.util.spec_from_file_location(
+    "fetch_jira_cves", Path(__file__).parent / "fetch-jira-cves.py"
+)
+_cve_mod = importlib.util.module_from_spec(_cve_spec)
+_cve_spec.loader.exec_module(_cve_mod)
+fetch_cves = _cve_mod.fetch_cves
 
 NAMESPACE = "rh-openshift-gitops-tenant"
 POLL_INTERVAL = 15   # seconds between snapshot status polls
@@ -148,7 +157,8 @@ def determine_advisory_type(version: str, explicit: str = "") -> str:
 
 
 def write_release_yaml(dest: Path, generate_name: str, release_plan: str,
-                       snapshot_name: str, advisory_type: str) -> None:
+                       snapshot_name: str, advisory_type: str,
+                       cves: list | None = None) -> None:
     """Write a Release CR YAML file."""
     release = CommentedMap()
     release["apiVersion"] = "appstudio.redhat.com/v1alpha1"
@@ -160,6 +170,14 @@ def write_release_yaml(dest: Path, generate_name: str, release_plan: str,
     spec = CommentedMap()
     release_notes = CommentedMap()
     release_notes["type"] = advisory_type
+    if cves:
+        cve_seq = CommentedSeq()
+        for entry in cves:
+            m = CommentedMap()
+            m["key"] = entry["key"]
+            m["component"] = entry["component"]
+            cve_seq.append(m)
+        release_notes["cves"] = cve_seq
     data = CommentedMap()
     data["releaseNotes"] = release_notes
     spec["data"] = data
@@ -176,7 +194,8 @@ def write_release_yaml(dest: Path, generate_name: str, release_plan: str,
 
 def generate_release_yamls(dest_dir: Path, candidate_dir: Path, version: str,
                            build: str, application: str, advisory_type: str,
-                           components: set | None = None) -> None:
+                           components: set | None = None,
+                           cves: list | None = None) -> None:
     """Generate stage and prod Release CRs from snapshot files in the candidate dir."""
     if components is None:
         components = {"containers"}
@@ -194,6 +213,7 @@ def generate_release_yamls(dest_dir: Path, candidate_dir: Path, version: str,
                 release_plan=f"{application}-stage",
                 snapshot_name=snap_name,
                 advisory_type=advisory_type,
+                cves=cves,
             )
 
     if "cli" in components:
@@ -244,6 +264,18 @@ def cmd_staging(candidate: str, advisory_type: str = "",
     if not components:
         components = {"containers"}
     advisory = determine_advisory_type(version, explicit=advisory_type)
+
+    # Fetch CVEs from Jira for the bundle release (containers component)
+    cves: list | None = None
+    if "containers" in components:
+        major, minor = version.split(".")[:2]
+        ver_slug = f"{major}-{minor}"
+        cves = fetch_cves(version, ver_slug, tekton_dir=Path(".tekton"))
+        # Auto-upgrade advisory to RHSA when CVEs are present and no explicit type was given
+        if cves and not advisory_type:
+            advisory = "RHSA"
+            print(f"==> Advisory type upgraded to RHSA (CVEs found).")
+
     print(f"==> Staging promotion: version={version} candidate={candidate} "
           f"advisory={advisory} components={sorted(components)}")
 
@@ -255,7 +287,7 @@ def cmd_staging(candidate: str, advisory_type: str = "",
     staging_dir = Path(f"releases/{version}/staging")
 
     print(f"\n==> All snapshots passed. Generating release CRs in staging...", flush=True)
-    generate_release_yamls(staging_dir, candidate_dir, version, candidate, application, advisory, components)
+    generate_release_yamls(staging_dir, candidate_dir, version, candidate, application, advisory, components, cves)
 
     print(f"\n==> Copying snapshots, config.yaml, and CHANGELOG.md to staging...")
     staging_dir.mkdir(parents=True, exist_ok=True)
@@ -294,12 +326,16 @@ def cmd_production(candidate: str) -> None:
     for stage_file in stage_files:
         d = yaml.load(stage_file.read_text())
         prod_name = stage_file.name.replace("-stage-release.yaml", "-prod-release.yaml")
+        # Carry over CVEs from staging YAML (may be absent in older files)
+        raw_cves = d.get("spec", {}).get("data", {}).get("releaseNotes", {}).get("cves")
+        cves = [{"key": c["key"], "component": c["component"]} for c in raw_cves] if raw_cves else None
         write_release_yaml(
             dest=prod_dir / prod_name,
             generate_name=d["metadata"]["generateName"].removesuffix("-stage-") + "-prod-",
             release_plan=d["spec"]["releasePlan"].removesuffix("-stage") + "-prod",
             snapshot_name=d["spec"]["snapshot"],
             advisory_type=d["spec"]["data"]["releaseNotes"]["type"],
+            cves=cves,
         )
 
     print(f"\n==> Copying snapshots, config.yaml, and CHANGELOG.md to production...")

@@ -1,12 +1,12 @@
 apiVersion: appstudio.redhat.com/v1alpha1
 kind: ReleasePlan
 metadata:
-  name: gitops-1-24-stage
+  name: gitops-1-24-prod
   namespace: rh-openshift-gitops-tenant
   labels:
     release.appstudio.openshift.io/auto-release: "false"
     release.appstudio.openshift.io/standing-attribution: "true"
-    release.appstudio.openshift.io/releasePlanAdmission: "gitops-1-24-stage"
+    release.appstudio.openshift.io/releasePlanAdmission: "gitops-1-24-prod"
     release.appstudio.openshift.io/author: sghadi1203
 spec:
   application: "gitops-1-24"
@@ -24,7 +24,7 @@ spec:
           - name: url
             value: https://redhat.atlassian.net
           - name: query
-            value: 'project = "OpenShift GitOps" and status in ("Closed", "Release Pending") and labels not in ("no-errata") and fixVersion = 1.24.0'
+            value: 'project = "OpenShift GitOps" and status in ("Closed", "Release Pending", "Review") and (Labels = EMPTY OR labels NOT in ("no-errata")) and fixVersion = 1.24.0 and issueType in ("Epic", "Feature", "Bug", "Vulnerability")'
           - name: secretName
             value: "jira-collectors-secret"
         timeout: 60

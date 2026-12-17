@@ -80,6 +80,36 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
+      - name: Install skopeo
+        if: inputs.TARGET == 'staging' && inputs.RELEASE_CONTAINERS == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y skopeo
+
+      - name: Log in to quay.io
+        if: inputs.TARGET == 'staging' && inputs.RELEASE_CONTAINERS == 'true'
+        run: |
+          mkdir -p "${RUNNER_TEMP}/auth"
+          skopeo login quay.io \
+            -u "${{ secrets.KONFLUX_QUAY_USERNAME }}" \
+            -p "${{ secrets.KONFLUX_QUAY_TOKEN }}" \
+            --authfile "${RUNNER_TEMP}/auth/quay.json"
+
+      - name: Verify bundle images match snapshot
+        if: inputs.TARGET == 'staging' && inputs.RELEASE_CONTAINERS == 'true'
+        run: |
+          VERSION=$(python3 -c "from ruamel.yaml import YAML; y=YAML(); c=y.load(open('config.yaml')); print(str(c['release']['version']).strip(\"'\\\"\"))")
+          SNAPSHOT_FILE="releases/${VERSION}/candidates/${{ inputs.CANDIDATE }}/bundle-snapshot.yaml"
+
+          if [[ ! -f "${SNAPSHOT_FILE}" ]]; then
+            echo "[error] Bundle snapshot not found: ${SNAPSHOT_FILE}"
+            exit 1
+          fi
+
+          python3 hack/verify-bundle-images.py \
+            --snapshot-file "${SNAPSHOT_FILE}" \
+            --auth-file "${RUNNER_TEMP}/auth/quay.json"
+
       - name: Validate promotion order (production guard)
         if: inputs.TARGET == 'production'
         run: |
@@ -112,6 +142,9 @@ jobs:
 
       - name: Promote to staging
         if: inputs.TARGET == 'staging'
+        env:
+          JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
         run: |
           ARGS=(staging --candidate "${{ inputs.CANDIDATE }}")
           [[ -n "${{ inputs.ADVISORY_TYPE }}" ]] && ARGS+=(--advisory-type "${{ inputs.ADVISORY_TYPE }}")
@@ -149,7 +182,7 @@ jobs:
           else
             TITLE="chore(release): promote to production [${VERSION}]"
             ADD_PATH="releases/${VERSION}/production/"
-            BODY="Copies release CRs from staging into \`releases/${VERSION}/production/\`. Merging this PR will automatically apply the production release CRs to the Konflux cluster."
+            BODY="Copies release CRs from staging into \`releases/${VERSION}/production/\`. Merging this PR will trigger the production apply workflow — a reviewer must approve the deployment in the GitHub Actions **production** environment before the CRs are applied to the Konflux cluster."
           fi
 
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"

@@ -30,7 +30,7 @@ RUN pnpm config set manage-package-manager-versions false
 # Build Console Plugin Dependencies
 WORKDIR /workspace/gitops-console-plugin
 
-COPY ["sources/gitops-console-plugin-4-18/package.json", "sources/gitops-console-plugin-4-18/pnpm-lock.yaml", "sources/gitops-console-plugin-4-18/.npmrc", "./"]
+COPY ["sources/gitops-console-plugin-4-18/package.json", "sources/gitops-console-plugin-4-18/pnpm-lock.yaml", "sources/gitops-console-plugin-4-18/pnpm-workspace.yaml", "sources/gitops-console-plugin-4-18/.npmrc", "./"]
 RUN pnpm install --frozen-lockfile --offline
 
 COPY ["sources/gitops-console-plugin-4-18/", "."]
@@ -53,7 +53,7 @@ CMD run-httpd
 
 LABEL \
     name="openshift-gitops-1/console-plugin-4-18-rhel9" \
-    cpe="cpe:/a:redhat:openshift_gitops-4-18:99.99::el9" \
+    cpe="cpe:/a:redhat:openshift_gitops:1.24::el9" \
     License="Apache 2.0" \
     com.redhat.component="openshift-gitops-console-plugin-4-18-container" \
     com.redhat.delivery.appregistry="false" \

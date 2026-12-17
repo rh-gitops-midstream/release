@@ -1,0 +1,27 @@
+
+apiVersion: appstudio.redhat.com/v1alpha1
+kind: ReleasePlan
+metadata:
+  name: gitops-1-24-chart-stage
+  namespace: rh-openshift-gitops-tenant
+  labels:
+    release.appstudio.openshift.io/auto-release: "false"
+    release.appstudio.openshift.io/standing-attribution: "true"
+    release.appstudio.openshift.io/releasePlanAdmission: "gitops-1-24-chart-stage"
+    release.appstudio.openshift.io/author: ansingh
+spec:
+  application: "gitops-1-24"
+  target: rhtap-releng-tenant
+  data:
+    releaseNotes:
+      synopsis: "Red Hat OpenShift GitOps v1.24.0 Helm Chart for xKS"
+      topic: "Red Hat OpenShift GitOps v1.24.0 Helm Chart for xKS"
+      description: An update is now available for Red Hat OpenShift GitOps Helm Chart for xKS
+      solution: |
+        Before applying this update, make sure all previously released errata relevant to your system have been applied.
+
+        For details on how to apply this update, refer to:
+
+        https://access.redhat.com/articles/11258
+      references:
+        - https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.24/
