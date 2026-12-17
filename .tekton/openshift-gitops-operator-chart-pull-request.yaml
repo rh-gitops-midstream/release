@@ -14,7 +14,6 @@ metadata:
       (
         "helm-charts/openshift-gitops-operator/***".pathChanged() ||
         ".tekton/openshift-gitops-operator-chart-pull-request.yaml".pathChanged() ||
-        "BUILD".pathChanged() ||
         ".tekton/tasks/***".pathChanged()
       )
   labels:
