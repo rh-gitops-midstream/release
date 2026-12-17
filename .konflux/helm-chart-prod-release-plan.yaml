@@ -14,8 +14,8 @@ spec:
   target: rhtap-releng-tenant
   data:
     releaseNotes:
-      synopsis: "Red Hat OpenShift GitOps v1.23.0 Helm Chart for xKS"
-      topic: "Red Hat OpenShift GitOps v1.23.0 Helm Chart for xKS"
+      synopsis: "Red Hat OpenShift GitOps v1.23.1 Helm Chart for xKS"
+      topic: "Red Hat OpenShift GitOps v1.23.1 Helm Chart for xKS"
       description: An update is now available for Red Hat OpenShift GitOps Helm Chart for xKS
       solution: |
         Before applying this update, make sure all previously released errata relevant to your system have been applied.
