@@ -29,9 +29,9 @@ sources:
     commit: 978a4bbb16f410ee9beede9f01fc43264e865a61
     auto-update: true
   - path: sources/argo-cd
-    url: https://github.com/rh-gitops-midstream/argo-cd.git
+    url: https://github.com/argoproj/argo-cd.git
     ref: v3.6.7
-    commit: 94b08faf61c83ca0a75546ea13ff601d313e021a
+    commit: 803c55c4f03d8800ec228b9c24dd302c23df2ec1
     auto-update: true
   - path: sources/argo-rollouts
     url: https://github.com/argoproj/argo-rollouts.git
@@ -87,7 +87,7 @@ sources:
     url: https://github.com/redhat-developer/gitops-backend.git
     ref: master
     commit: ad2de46b4ca1aa2a3dfc54ef90df65cf6a09fe55
-    auto-update: false
+    auto-update: true
   - path: sources/rollouts-plugin-trafficrouter-openshift
     url: https://github.com/argoproj-labs/rollouts-plugin-trafficrouter-openshift.git
     ref: main
