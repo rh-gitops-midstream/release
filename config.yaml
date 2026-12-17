@@ -54,7 +54,7 @@ sources:
   - path: sources/dex
     ref: v2.45.1
     url: https://github.com/rh-gitops-midstream/dex.git
-    commit: b0c7632e2fe3d758caabf8db1bc0cbb87c71c38e
+    commit: c3b949175e5c14b5f3e60f40532ecd4e8ec16644
     auto-update: true
   - path: sources/git-lfs
     url: https://github.com/git-lfs/git-lfs.git
@@ -94,7 +94,7 @@ sources:
   - path: sources/gitops-must-gather
     url: https://github.com/redhat-developer/gitops-must-gather.git
     ref: main
-    commit: 5a65013a9b0672bb3479fa7271070d66bc5ad806
+    commit: 387f4a126783c30a1ddf6f842bc51a1e8b789d2e
     auto-update: true
   - path: sources/rollout-extension
     url: https://github.com/argoproj-labs/rollout-extension.git
