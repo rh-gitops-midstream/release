@@ -26,7 +26,7 @@ sources:
   - path: sources/gitops-operator
     url: https://github.com/redhat-developer/gitops-operator.git
     ref: release-1.23
-    commit: 90c80c03046a1b903edebc891f0ce0b9b11d8550
+    commit: 978a4bbb16f410ee9beede9f01fc43264e865a61
     auto-update: true
   - path: sources/argo-cd
     url: https://github.com/rh-gitops-midstream/argo-cd.git
@@ -51,7 +51,7 @@ sources:
   - path: sources/dex
     url: https://github.com/rh-gitops-midstream/dex.git
     ref: v2.46.1
-    commit: d25a8cf8c08d970b241e2de37c37105bf6e6f86a
+    commit: 2c114acefe9d348dee302e33aa2c576777f28531
     auto-update: true
   - path: sources/git-lfs
     url: https://github.com/git-lfs/git-lfs.git
@@ -96,7 +96,7 @@ sources:
   - path: sources/gitops-must-gather
     url: https://github.com/redhat-developer/gitops-must-gather.git
     ref: main
-    commit: 5a65013a9b0672bb3479fa7271070d66bc5ad806
+    commit: 387f4a126783c30a1ddf6f842bc51a1e8b789d2e
     auto-update: true
   - path: sources/rollout-extension
     url: https://github.com/argoproj-labs/rollout-extension.git
