@@ -13,10 +13,10 @@ spec:
   target: rhtap-releng-tenant
   data:
     releaseNotes:
-      synopsis: "Red Hat OpenShift GitOps v1.22.7 CLI tools "
-      topic: "Red Hat OpenShift GitOps v1.22.7 CLI tools"
+      synopsis: "Red Hat OpenShift GitOps v1.22.8 CLI tools "
+      topic: "Red Hat OpenShift GitOps v1.22.8 CLI tools"
       description: An update is now available for Red Hat OpenShift GitOps CLI tools
-      solution: "Update to Red Hat OpenShift GitOps v1.22.7 CLI tools to benefit from bug fixes and enhancements"
+      solution: "Update to Red Hat OpenShift GitOps v1.22.8 CLI tools to benefit from bug fixes and enhancements"
       references:
         - https://developers.redhat.com/content-gateway/rest/browse/pub/cgw/openshift-gitops/1.24.0/
         - https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.22/
