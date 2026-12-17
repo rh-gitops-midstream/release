@@ -40,8 +40,8 @@ sources:
     auto-update: true
   - path: sources/kustomize
     url: https://github.com/kubernetes-sigs/kustomize.git
-    ref: kustomize/v5.8.2
-    commit: 2e294e3e92a56fe9cfa1e755e6e57c5f1268ce22
+    ref: kustomize/v5.8.3
+    commit: 6e4452f7b136fb9a261afe60830867a875183a71
     auto-update: true
   - path: sources/helm
     url: https://github.com/helm/helm.git
