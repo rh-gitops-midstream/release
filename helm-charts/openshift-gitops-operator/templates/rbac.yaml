@@ -6,7 +6,7 @@ metadata:
   creationTimestamp: null
   labels:
     {{- include "openshift-gitops-operator.labels" . | nindent 4 }}
-  name: openshift-gitops-operator.v1.23.0-openshift-gitops-operator-controller-manager
+  name: openshift-gitops-operator.v1.23.1-openshift-gitops-operator-controller-manager
 rules:
   - apiGroups:
       - ""
@@ -508,11 +508,11 @@ metadata:
   creationTimestamp: null
   labels:
     {{- include "openshift-gitops-operator.labels" . | nindent 4 }}
-  name: openshift-gitops-operator.v1.23.0-openshift-gitops-operator-controller-manager
+  name: openshift-gitops-operator.v1.23.1-openshift-gitops-operator-controller-manager
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: openshift-gitops-operator.v1.23.0-openshift-gitops-operator-controller-manager
+  name: openshift-gitops-operator.v1.23.1-openshift-gitops-operator-controller-manager
 subjects:
   - kind: ServiceAccount
     name: {{ include "openshift-gitops-operator.serviceAccountName" . }}
@@ -524,7 +524,7 @@ metadata:
   creationTimestamp: null
   labels:
     {{- include "openshift-gitops-operator.labels" . | nindent 4 }}
-  name: openshift-gitops-operator.v1.23.0-openshift-gitops-operator-controller-manager
+  name: openshift-gitops-operator.v1.23.1-openshift-gitops-operator-controller-manager
 rules:
   - apiGroups:
       - ""
@@ -1026,11 +1026,11 @@ metadata:
   creationTimestamp: null
   labels:
     {{- include "openshift-gitops-operator.labels" . | nindent 4 }}
-  name: openshift-gitops-operator.v1.23.0-openshift-gitops-operator-controller-manager
+  name: openshift-gitops-operator.v1.23.1-openshift-gitops-operator-controller-manager
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: openshift-gitops-operator.v1.23.0-openshift-gitops-operator-controller-manager
+  name: openshift-gitops-operator.v1.23.1-openshift-gitops-operator-controller-manager
 subjects:
   - kind: ServiceAccount
     name: {{ include "openshift-gitops-operator.serviceAccountName" . }}
@@ -1043,7 +1043,7 @@ metadata:
   creationTimestamp: null
   labels:
     {{- include "openshift-gitops-operator.labels" . | nindent 4 }}
-  name: openshift-gitops-operator.v1.23.0-openshift-gitops-operator-controller-manager
+  name: openshift-gitops-operator.v1.23.1-openshift-gitops-operator-controller-manager
 rules:
   - apiGroups:
       - ""
@@ -1102,11 +1102,11 @@ metadata:
   creationTimestamp: null
   labels:
     {{- include "openshift-gitops-operator.labels" . | nindent 4 }}
-  name: openshift-gitops-operator.v1.23.0-openshift-gitops-operator-controller-manager
+  name: openshift-gitops-operator.v1.23.1-openshift-gitops-operator-controller-manager
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: openshift-gitops-operator.v1.23.0-openshift-gitops-operator-controller-manager
+  name: openshift-gitops-operator.v1.23.1-openshift-gitops-operator-controller-manager
 subjects:
   - kind: ServiceAccount
     name: {{ include "openshift-gitops-operator.serviceAccountName" . }}
