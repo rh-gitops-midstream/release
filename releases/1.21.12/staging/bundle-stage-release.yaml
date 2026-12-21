@@ -1,0 +1,25 @@
+apiVersion: appstudio.redhat.com/v1alpha1
+kind: Release
+metadata:
+  generateName: gitops-1-21-12-1-stage-
+  namespace: rh-openshift-gitops-tenant
+spec:
+  data:
+    releaseNotes:
+      type: RHSA
+      cves:
+      - key: CVE-2026-78659
+        component: argocd-agent-1-21
+      - key: CVE-2026-155438
+        component: console-plugin-1-21
+      - key: CVE-2026-104088
+        component: dex-1-21
+      - key: CVE-2026-97047
+        component: dex-1-21
+      - key: CVE-2026-78659
+        component: gitops-operator-1-21
+      - key: CVE-2026-78660
+        component: gitops-operator-1-21
+  gracePeriodDays: 30
+  releasePlan: gitops-1-21-stage
+  snapshot: gitops-1-21-12-1-snapshot
