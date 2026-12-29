@@ -8,7 +8,7 @@ release:
     channel: "latest,gitops-1.23"
     replaces: "openshift-gitops-operator.v1.23.0"
     skip-range: ">=1.23.0 <1.23.1"
-    supportedOCP: [v4.18, v4.19, v4.20, v4.21, v4.22, v5.0]
+    supportedOCP: [v4.18, v4.19, v4.20, v4.21, v4.22, v4.23, v5.0, v5.1]
   konflux:
     repo: https://github.com/rh-gitops-midstream/release.git
     branch: release-1.23
